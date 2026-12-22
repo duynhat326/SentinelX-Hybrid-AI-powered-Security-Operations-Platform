@@ -216,3 +216,27 @@ def test_investigations_have_their_own_stricter_rate_limit(client, mock_provider
     config.get_settings.cache_clear()
     assert [client.post(f"/api/v1/incidents/{iid}/investigate").status_code for _ in range(3)] == [200, 200, 429]
     assert client.post("/api/v1/events", json=ssh_fail(30)).status_code == 200  # event ingestion has its own bucket
+
+
+def _wrapped(claims, extra=None):
+    def reply(user):
+        body = json.loads(_out(claims))
+        return json.dumps({"triage" if "TASK: triage" in user else "investigation": body, **(extra or {})})
+
+    return reply
+
+
+def test_a_single_wrapper_key_around_each_step_is_accepted(client, llm):
+    iid = _incident(client)
+    alerts, _ = _evidence_ids(client, iid)
+    llm(_wrapped([{"text": "Repeated failures.", "cites": [alerts[0]]}]))
+    run = _run(client, iid)
+    assert run["status"] == "ok"
+    assert run["output"]["findings"][0]["cites"] == [alerts[0]]
+
+
+def test_a_wrapper_with_other_keys_is_not_unwrapped(client, llm):
+    iid = _incident(client)
+    alerts, _ = _evidence_ids(client, iid)
+    llm(_wrapped([{"text": "Repeated failures.", "cites": [alerts[0]]}], extra={"note": "x"}))
+    assert _run(client, iid)["status"] == "failed"
