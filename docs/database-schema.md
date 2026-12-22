@@ -173,6 +173,7 @@ erDiagram
         jsonb output "validated, cited claims only"
         int dropped_claims "claims and techniques without valid citations"
         jsonb rejected_tool_calls "audit of refused tool calls"
+        jsonb tool_calls "executed read-only tool calls: name, args, rows, result_sha256, duration_ms"
         string error "class name or schema paths only"
         timestamptz created_at
     }

@@ -12,10 +12,10 @@ export default function AgentRuns() {
       {loading && !data ? <Loading /> : data?.length === 0 ? <Empty>No runs yet. AI is off unless the server enables it.</Empty> : (
         <div className="scroll"><table>
           <caption className="sr-only">AI agent runs, newest first</caption>
-          <thead><tr><th scope="col">When</th><th scope="col">Incident</th><th scope="col">Model</th><th scope="col">Prompt</th><th scope="col">Status</th><th scope="col">Time</th><th scope="col">Dropped claims</th><th scope="col">Refused tool calls</th><th scope="col">Input hash</th></tr></thead>
+          <thead><tr><th scope="col">When</th><th scope="col">Incident</th><th scope="col">Model</th><th scope="col">Prompt</th><th scope="col">Status</th><th scope="col">Time</th><th scope="col">Dropped claims</th><th scope="col">Tool calls</th><th scope="col">Refused tool calls</th><th scope="col">Input hash</th></tr></thead>
           <tbody>{data?.map((r) => (
             <tr key={r.id}><td>{fmt(r.created_at)}</td><td><a href={href(`incidents/${r.incident_id}`)}>{shortId(r.incident_id)}</a></td><td>{r.provider}/{r.model}</td><td>{r.prompt_version}</td>
-              <td><Status s={r.status} />{r.error && <span className="muted"> {r.error}</span>}</td><td>{r.duration_ms ?? "—"} ms</td><td>{r.dropped_claims}</td><td>{r.rejected_tool_calls.length}</td><td><code>{r.input_sha256?.slice(0, 12) ?? "—"}</code></td></tr>
+              <td><Status s={r.status} />{r.error && <span className="muted"> {r.error}</span>}</td><td>{r.duration_ms ?? "—"} ms</td><td>{r.dropped_claims}</td><td>{r.tool_calls.length}</td><td>{r.rejected_tool_calls.length}</td><td><code>{r.input_sha256?.slice(0, 12) ?? "—"}</code></td></tr>
           ))}</tbody>
         </table></div>
       )}
