@@ -1,9 +1,12 @@
 from functools import lru_cache
 from ipaddress import IPv4Network, IPv6Network, ip_network
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.core.netutil import is_global_ip
 
 
 class Settings(BaseSettings):
@@ -24,7 +27,10 @@ class Settings(BaseSettings):
     risk_weight_correlation: float = Field(default=0.3, ge=0)
     risk_weight_threat_intel: float = Field(default=0.2, ge=0)
     risk_weight_asset: float = Field(default=0.1, ge=0)
-    llm_provider: Literal["none", "mock", "mock-adversarial"] = "none"  # none = AI off; mock-adversarial is a lab double that misbehaves on purpose
+    llm_provider: Literal["none", "mock", "mock-adversarial", "ollama"] = "none"  # none = AI off; mock-adversarial is a lab double that misbehaves on purpose
+    llm_ollama_url: str = "http://ollama:11434"
+    llm_model: str = "qwen2.5:3b-instruct"
+    llm_num_ctx: int = Field(default=4096, ge=2048, le=32768)
     llm_max_prompt_chars: int = Field(default=12000, ge=2000)
     llm_timeout_seconds: float = Field(default=30, gt=0, le=300)  # passed to the provider for each call
     llm_rate_limit_per_minute: int = Field(default=10, ge=1)  # per client IP; each run is two model calls
@@ -59,6 +65,28 @@ class Settings(BaseSettings):
     @property
     def protected_networks(self) -> list[IPv4Network | IPv6Network]:
         return [ip_network(p.strip(), strict=False) for p in self.protected_ips.split(",") if p.strip()]
+
+    @model_validator(mode="after")
+    def _ollama_url_is_local(self) -> "Settings":
+        if self.llm_provider != "ollama":
+            return self
+        try:
+            parts = urlsplit(self.llm_ollama_url)
+            host = parts.hostname
+            _ = parts.port
+        except ValueError:
+            raise ValueError("llm_ollama_url is not a valid URL") from None
+        if parts.scheme not in ("http", "https") or not host:
+            raise ValueError("llm_ollama_url must be an http or https URL with a host")
+        if parts.username is not None or parts.password is not None:
+            raise ValueError("llm_ollama_url must not carry credentials")
+        try:
+            public = is_global_ip(host)
+        except ValueError:
+            public = False
+        if public:
+            raise ValueError("llm_ollama_url must not point at a public address")
+        return self
 
     @model_validator(mode="after")
     def _weights_sum_to_one(self) -> "Settings":

@@ -1,4 +1,4 @@
-"""LLM provider seam. Only `none` (AI off) and an offline mock exist; real providers plug in behind `LLM`.
+"""LLM provider seam. `none` (AI off), offline mocks and the lab-only `ollama` provider exist; others plug in behind `LLM`.
 
 A real provider must enforce `timeout` itself (seconds, for the whole call), and must not put credentials or
 request headers into the exceptions it raises more than needed: the run records only the exception class.
@@ -10,6 +10,7 @@ from typing import Protocol
 
 from fastapi import Depends
 
+from app.agents.ollama import OllamaLLM
 from app.core.config import Settings, get_settings
 
 
@@ -75,4 +76,10 @@ class AdversarialMockLLM:
 
 
 def get_llm(cfg: Settings = Depends(get_settings)) -> LLM | None:
-    return {"mock": MockLLM, "mock-adversarial": AdversarialMockLLM}.get(cfg.llm_provider, lambda: None)()
+    if cfg.llm_provider == "mock":
+        return MockLLM()
+    if cfg.llm_provider == "mock-adversarial":
+        return AdversarialMockLLM()
+    if cfg.llm_provider == "ollama":
+        return OllamaLLM(cfg.llm_ollama_url, cfg.llm_model, cfg.llm_num_ctx)
+    return None

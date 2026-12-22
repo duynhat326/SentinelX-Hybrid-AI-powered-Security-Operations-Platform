@@ -34,6 +34,8 @@ The `ollama` provider talks to a local Ollama server and is meant for the lab ho
 
 CPU only: the lab host (i7-8565U, no GPU, about 5 GB free RAM) fits 3B-class 4-bit models. Each investigation is two model calls and can take minutes, so raise `SENTINELX_LLM_TIMEOUT_SECONDS` (for example 300) or runs will be recorded as failed. The container is capped at `mem_limit: 4g`.
 
+The timeout covers the whole call, checked before and after every streamed chunk. httpx cannot shorten a read that is already waiting, so a server that goes silent can overshoot the timeout by up to one read wait (worst case about twice the setting). Hostnames in `SENTINELX_LLM_OLLAMA_URL` are not resolved, so only public IP literals are rejected.
+
 Output is validated exactly like the mock output: same schema, citation, technique, scope and tool-call guards. A real model still cannot change severity, scores or permissions.
 
 Record the model digest (`docker compose exec ollama ollama list`) so results can be reproduced:
