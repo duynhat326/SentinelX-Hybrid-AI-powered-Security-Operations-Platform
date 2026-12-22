@@ -32,7 +32,11 @@ The `ollama` provider talks to a local Ollama server and is meant for the lab ho
 2. Pull the model into the container: `docker compose exec ollama ollama pull qwen2.5:3b-instruct`. Models live in the `ollama` volume.
 3. Enable it: set `SENTINELX_LLM_PROVIDER=ollama` and restart the backend (`docker compose up -d backend`). Related settings: `SENTINELX_LLM_OLLAMA_URL` (default `http://ollama:11434`), `SENTINELX_LLM_MODEL` (default `qwen2.5:3b-instruct`), `SENTINELX_LLM_NUM_CTX` (default 4096), `SENTINELX_LLM_TIMEOUT_SECONDS` (default 30).
 
-CPU only: the lab host (i7-8565U, no GPU, about 5 GB free RAM) fits 3B-class 4-bit models. Each investigation is two model calls and can take minutes, so raise `SENTINELX_LLM_TIMEOUT_SECONDS` (for example 300) or runs will be recorded as failed. The container is capped at `mem_limit: 4g`.
+CPU only: the lab host (i7-8565U, no GPU, about 5 GB free RAM) fits 3B-class 4-bit models. The container is capped at `mem_limit: 4g`.
+
+Measured on the lab host with Ollama inside Docker Desktop (2026-12-22, `qwen2.5:3b-instruct`, idle server, one request at a time): prompt reading about 10 to 16 tokens/s and generation about 4 tokens/s. A 12000-character prompt (the setting's default) did not finish within five minutes, so Compose passes `SENTINELX_LLM_MAX_PROMPT_CHARS` with a default of 3000 (about 1000 tokens, one to two minutes per call). The timeline in the prompt is halved until it fits, so a smaller limit means the model sees less evidence. An investigation is two sequential calls: set `SENTINELX_LLM_TIMEOUT_SECONDS` to 300 and expect a few minutes; the nginx proxy waits up to 660 s on `/investigate` and `/response-actions/suggest` only.
+
+Ollama keeps working on a request after the caller gives up. Run one investigation at a time: abandoned requests queue up and make every later call time out. `docker compose --profile ai restart ollama` clears the queue.
 
 The timeout covers the whole call, checked before and after every streamed chunk. httpx cannot shorten a read that is already waiting, so a server that goes silent can overshoot the timeout by up to one read wait (worst case about twice the setting). Hostnames in `SENTINELX_LLM_OLLAMA_URL` are not resolved, so only public IP literals are rejected.
 

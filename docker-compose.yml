@@ -22,6 +22,7 @@ services:
       SENTINELX_LLM_MODEL: ${SENTINELX_LLM_MODEL:-qwen2.5:3b-instruct}
       SENTINELX_LLM_NUM_CTX: ${SENTINELX_LLM_NUM_CTX:-4096}
       SENTINELX_LLM_TIMEOUT_SECONDS: ${SENTINELX_LLM_TIMEOUT_SECONDS:-30}
+      SENTINELX_LLM_MAX_PROMPT_CHARS: ${SENTINELX_LLM_MAX_PROMPT_CHARS:-3000}
       # Threat intelligence: lookups send an indicator to a third party, so they are off by default and still need a per-request confirmation
       SENTINELX_TI_EXTERNAL_ENABLED: ${SENTINELX_TI_EXTERNAL_ENABLED:-false}
       SENTINELX_VT_API_KEY: ${SENTINELX_VT_API_KEY:-}
