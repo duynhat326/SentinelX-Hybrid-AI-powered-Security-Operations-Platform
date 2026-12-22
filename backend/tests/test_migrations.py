@@ -87,3 +87,49 @@ def test_0002_backfills_alert_time_bounds_from_evidence(tmp_path):
         Base.metadata.drop_all(engine)
         with engine.begin() as c:
             c.execute(text("DROP TABLE IF EXISTS alembic_version"))
+
+
+def test_0011_adds_tool_calls_defaulting_to_empty_list_and_downgrades(tmp_path):
+    import uuid
+    from datetime import UTC, datetime
+
+    import sqlalchemy as sa
+
+    json_t = sa.JSON().with_variant(sa.dialects.postgresql.JSONB(), "postgresql")
+    md = sa.MetaData()
+    incidents = sa.Table("incidents", md, sa.Column("id", sa.Uuid), sa.Column("title", sa.String), sa.Column("severity", sa.String),
+                         sa.Column("status", sa.String), sa.Column("risk_score", sa.Integer), sa.Column("risk_breakdown", json_t),
+                         sa.Column("first_seen", sa.DateTime(True)), sa.Column("last_seen", sa.DateTime(True)),
+                         sa.Column("created_at", sa.DateTime(True)), sa.Column("updated_at", sa.DateTime(True)))
+    runs = sa.Table("agent_runs", md, sa.Column("id", sa.Uuid), sa.Column("incident_id", sa.Uuid), sa.Column("status", sa.String),
+                    sa.Column("provider", sa.String), sa.Column("dropped_claims", sa.Integer), sa.Column("rejected_tool_calls", json_t),
+                    sa.Column("created_at", sa.DateTime(True)), sa.Column("model", sa.String), sa.Column("prompt_version", sa.String))
+
+    url = os.environ.get("SENTINELX_TEST_DATABASE_URL") or f"sqlite+pysqlite:///{tmp_path}/t.db"
+    engine = create_engine(url)
+    Base.metadata.drop_all(engine)
+    with engine.begin() as c:
+        c.execute(text("DROP TABLE IF EXISTS alembic_version"))
+    cfg = Config(os.path.join(BACKEND, "alembic.ini"))
+    cfg.set_main_option("script_location", os.path.join(BACKEND, "alembic"))
+    now = datetime(2026, 11, 15, 10, 0, 0, tzinfo=UTC)
+    try:
+        with engine.begin() as conn:
+            cfg.attributes["connection"] = conn
+            command.upgrade(cfg, "0010")
+            iid, rid = uuid.uuid4(), uuid.uuid4()
+            conn.execute(incidents.insert().values(id=iid, title="t", severity="high", status="open", risk_score=0, risk_breakdown={},
+                                                   first_seen=now, last_seen=now, created_at=now, updated_at=now))
+            conn.execute(runs.insert().values(id=rid, incident_id=iid, status="ok", provider="mock", dropped_claims=0,
+                                              rejected_tool_calls=[], created_at=now, model="", prompt_version="v1"))
+            assert "tool_calls" not in {c["name"] for c in inspect(conn).get_columns("agent_runs")}
+            command.upgrade(cfg, "0011")
+            assert "tool_calls" in {c["name"] for c in inspect(conn).get_columns("agent_runs")}
+            assert conn.execute(text("SELECT tool_calls FROM agent_runs")).scalar() in ([], "[]")
+            command.downgrade(cfg, "0010")
+            assert "tool_calls" not in {c["name"] for c in inspect(conn).get_columns("agent_runs")}
+            command.upgrade(cfg, "head")
+    finally:
+        Base.metadata.drop_all(engine)
+        with engine.begin() as c:
+            c.execute(text("DROP TABLE IF EXISTS alembic_version"))

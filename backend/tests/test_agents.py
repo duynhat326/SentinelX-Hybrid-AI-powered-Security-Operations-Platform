@@ -77,7 +77,9 @@ def test_run_is_stored_with_cited_claims_scope_and_provenance(client, mock_provi
     assert (run["model"], run["prompt_version"]) == ("mock-1", PROMPT_VERSION)
     assert run["duration_ms"] >= 0 and len(run["input_sha256"]) == 64
     assert _run(client, iid)["input_sha256"] == run["input_sha256"]  # same incident, same context
+    assert run["tool_calls"] == []
     assert [x["id"] for x in client.get(f"/api/v1/incidents/{iid}/agent-runs").json()][-1] == run["id"]
+    assert all(x["tool_calls"] == [] for x in client.get(f"/api/v1/incidents/{iid}/agent-runs").json())
     assert client.post("/api/v1/incidents/00000000-0000-0000-0000-000000000000/investigate").status_code == 404
 
 

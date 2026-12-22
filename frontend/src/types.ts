@@ -34,7 +34,8 @@ export interface IncidentDetail extends IncidentSummary {
 export interface Claim { text: string; cites: string[] }
 export interface AgentRun {
   id: string; incident_id: string; status: string; provider: string; model: string; prompt_version: string; input_sha256: string | null; duration_ms: number | null;
-  dropped_claims: number; rejected_tool_calls: { name: string; args: string }[]; error: string | null; created_at: string;
+  dropped_claims: number; rejected_tool_calls: { name: string; args: string }[];
+  tool_calls: { name: string; args: Record<string, unknown>; rows: number; result_sha256: string; duration_ms: number }[]; error: string | null; created_at: string;
   output: { suggested_priority?: string; confidence?: string; findings?: Claim[]; triage_claims?: Claim[]; next_steps?: string[]; uncertainties?: string[] } | null;
 }
 export interface ResponseAction {

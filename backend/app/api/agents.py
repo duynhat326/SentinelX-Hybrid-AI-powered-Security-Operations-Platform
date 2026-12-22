@@ -32,6 +32,7 @@ class AgentRunOut(BaseModel):
     output: dict[str, Any] | None
     dropped_claims: int
     rejected_tool_calls: list[dict[str, str]]  # name and truncated args of each refused tool call
+    tool_calls: list[dict[str, Any]]
     error: str | None
     created_at: datetime
 

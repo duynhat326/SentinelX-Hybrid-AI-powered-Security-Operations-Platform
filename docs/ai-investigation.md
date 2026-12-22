@@ -26,5 +26,23 @@ A LangGraph (`backend/app/agents/investigate.py`) with two nodes in a line and n
 - The mock cannot show how a real model reacts to injected text, so injection resistance of a real provider is untested.
 - Data sent to a real provider would include command lines and usernames (secrets are redacted by pattern, which is best effort). Decide whether that is acceptable before wiring one in.
 
+## Running with Ollama (lab)
+The `ollama` provider talks to a local Ollama server and is meant for the lab host only.
+1. Start the server: `docker compose --profile ai up -d ollama`. It has no published port; only the backend reaches it, at `http://ollama:11434`.
+2. Pull the model into the container: `docker compose exec ollama ollama pull qwen2.5:3b-instruct`. Models live in the `ollama` volume.
+3. Enable it: set `SENTINELX_LLM_PROVIDER=ollama` and restart the backend (`docker compose up -d backend`). Related settings: `SENTINELX_LLM_OLLAMA_URL` (default `http://ollama:11434`), `SENTINELX_LLM_MODEL` (default `qwen2.5:3b-instruct`), `SENTINELX_LLM_NUM_CTX` (default 4096), `SENTINELX_LLM_TIMEOUT_SECONDS` (default 30).
+
+CPU only: the lab host (i7-8565U, no GPU, about 5 GB free RAM) fits 3B-class 4-bit models. Each investigation is two model calls and can take minutes, so raise `SENTINELX_LLM_TIMEOUT_SECONDS` (for example 300) or runs will be recorded as failed. The container is capped at `mem_limit: 4g`.
+
+The timeout covers the whole call, checked before and after every streamed chunk. httpx cannot shorten a read that is already waiting, so a server that goes silent can overshoot the timeout by up to one read wait (worst case about twice the setting). Hostnames in `SENTINELX_LLM_OLLAMA_URL` are not resolved, so only public IP literals are rejected.
+
+Output is validated exactly like the mock output: same schema, citation, technique, scope and tool-call guards. A real model still cannot change severity, scores or permissions.
+
+Record the model digest (`docker compose exec ollama ollama list`) so results can be reproduced:
+
+| Model | Digest | Pulled on |
+|---|---|---|
+| `qwen2.5:3b-instruct` | `357c53fb659c` (short ID from `ollama list`, 1.9 GB) | 2026-12-22 |
+
 ## Adding a real provider
 Implement `LLM.complete(system, user, timeout) -> str` in `backend/app/agents/llm.py`, enforce `timeout` yourself, extend `Settings.llm_provider`, and keep exceptions free of credentials where you can (the run stores only the class name anyway). Add a test that a failing provider records a `failed` run.
