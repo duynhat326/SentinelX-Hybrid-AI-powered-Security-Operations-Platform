@@ -42,7 +42,7 @@ Record the model digest (`docker compose exec ollama ollama list`) so results ca
 
 | Model | Digest | Pulled on |
 |---|---|---|
-| `qwen2.5:3b-instruct` | _fill in_ | _fill in_ |
+| `qwen2.5:3b-instruct` | `357c53fb659c` (short ID from `ollama list`, 1.9 GB) | 2026-12-22 |
 
 ## Adding a real provider
 Implement `LLM.complete(system, user, timeout) -> str` in `backend/app/agents/llm.py`, enforce `timeout` yourself, extend `Settings.llm_provider`, and keep exceptions free of credentials where you can (the run stores only the class name anyway). Add a test that a failing provider records a `failed` run.
