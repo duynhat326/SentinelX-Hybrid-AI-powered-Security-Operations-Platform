@@ -39,7 +39,7 @@ def test_request_is_deterministic_json_stream():
     body = seen["body"]
     assert seen["url"] == "http://ollama:11434/api/chat"
     assert body["stream"] is True and body["format"] == "json" and body["model"] == "m"
-    assert body["options"] == {"temperature": 0, "num_ctx": 4096}
+    assert body["options"] == {"temperature": 0, "num_ctx": 4096, "num_predict": 512}
     assert [m["role"] for m in body["messages"]] == ["system", "user"]
 
 

@@ -11,10 +11,11 @@ class OllamaError(RuntimeError):
 class OllamaLLM:
     name = "ollama"
 
-    def __init__(self, url: str, model: str, num_ctx: int, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(self, url: str, model: str, num_ctx: int, num_predict: int = 512, transport: httpx.BaseTransport | None = None) -> None:
         self._url = url.rstrip("/")
         self.model = model
         self._num_ctx = num_ctx
+        self._num_predict = num_predict
         self._transport = transport
 
     def complete(self, system: str, user: str, timeout: float) -> str:
@@ -24,7 +25,7 @@ class OllamaLLM:
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "stream": True,
             "format": "json",
-            "options": {"temperature": 0, "num_ctx": self._num_ctx},
+            "options": {"temperature": 0, "num_ctx": self._num_ctx, "num_predict": self._num_predict},
         }
         parts: list[str] = []
         try:

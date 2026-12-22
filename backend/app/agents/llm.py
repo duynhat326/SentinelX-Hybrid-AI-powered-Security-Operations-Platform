@@ -81,5 +81,5 @@ def get_llm(cfg: Settings = Depends(get_settings)) -> LLM | None:
     if cfg.llm_provider == "mock-adversarial":
         return AdversarialMockLLM()
     if cfg.llm_provider == "ollama":
-        return OllamaLLM(cfg.llm_ollama_url, cfg.llm_model, cfg.llm_num_ctx)
+        return OllamaLLM(cfg.llm_ollama_url, cfg.llm_model, cfg.llm_num_ctx, cfg.llm_num_predict)
     return None

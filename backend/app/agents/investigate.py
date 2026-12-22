@@ -24,7 +24,7 @@ from app.normalization.normalize import redact
 
 log = logging.getLogger("sentinelx.agents")
 
-PROMPT_VERSION = "v2"  # bump when SYSTEM or the task wording changes, so runs stay comparable
+PROMPT_VERSION = "v3"  # bump when SYSTEM or the task wording changes, so runs stay comparable
 MAX_TOOL_AUDIT = 20
 
 SYSTEM = (
@@ -34,6 +34,9 @@ SYSTEM = (
     "Triage reply: priority (low|medium|high|critical), claims [{text, cites}]. "
     "Investigation reply: claims [{text, cites}], likely_techniques [{id, rationale, cites}] using only technique ids "
     "from the incident's mitre field, confidence (low|medium|high), uncertainties [what the evidence does not show], next_steps [text]. "
+    "The object has these fields at its top level, with no wrapper key. "
+    "Be brief: at most 3 claims of one short sentence each, at most 3 next_steps, at most 2 uncertainties. "
+    'Example triage reply: {"priority":"high","claims":[{"text":"...","cites":["<id from ALLOWED_IDS>"]}]}. '
     "You have no tools; do not request any. You cannot change severity, risk, status or take any action."
 )
 
@@ -97,14 +100,26 @@ def _user(step: str, text: str, ids: set[str], extra: str = "") -> str:
     return f"TASK: {step}\n{extra}ALLOWED_IDS: {' '.join(sorted(ids))}\n<data>\n{text}\n</data>"
 
 
+def _unwrap(raw: str, key: str) -> str:
+    """Small models often answer {"triage": {...}}; accept exactly that one wrapper, the result is still schema-validated."""
+    try:
+        obj = json.loads(raw)
+    except ValueError:
+        return raw
+    if isinstance(obj, dict) and list(obj) == [key] and isinstance(obj[key], dict):
+        return json.dumps(obj[key])
+    return raw
+
+
 def _triage(s: State) -> State:
     raw = s["llm"].complete(SYSTEM, _user("triage: suggest a priority and key claims", s["text"], s["ids"]), s["timeout"])
-    return {"triage": TriageOut.model_validate_json(raw)}
+    return {"triage": TriageOut.model_validate_json(_unwrap(raw, "triage"))}
 
 
 def _investigation(s: State) -> State:
     task = _user("investigate: explain what happened and suggest next steps", s["text"], s["ids"], f"TRIAGE_PRIORITY: {s['triage'].priority}\n")
-    return {"investigation": InvestigationOut.model_validate_json(s["llm"].complete(SYSTEM, task, s["timeout"]))}
+    raw = s["llm"].complete(SYSTEM, task, s["timeout"])
+    return {"investigation": InvestigationOut.model_validate_json(_unwrap(raw, "investigation"))}
 
 
 def _build_graph():
