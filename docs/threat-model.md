@@ -43,6 +43,12 @@ Actors considered: an attacker on a monitored host (log poisoning); an outsider 
 | T18 | **Supply chain** (a malicious dependency) | `uv.lock` and `package-lock.json` pin versions; CI installs frozen | `.github/workflows/ci.yml` | No dependency audit or signature check is run. **Open** |
 | T19 | **Shared addresses merge unrelated incidents** (NAT, proxies) | none yet | `correlation-and-risk.md` | Analysts see merged incidents. **Open** |
 
+### Ollama (optional, lab only)
+- No authentication on the Ollama API: it must stay on the Compose network (no `ports:`, never bound to a LAN); the backend refuses public IP literals as its URL.
+- Prompts contain redacted log data and stay on the lab host; nothing is sent to a third party.
+- Model pulls are a supply-chain download: pin the model by digest and record it.
+- Resource exhaustion is bounded by the `llm` rate limit, the request timeout and the container `mem_limit`; the limit is per process, as in T2.
+
 ## Not in scope
 Denial of service at network level, a hostile database administrator, physical access, multi-tenant isolation (there is one tenant), a real EDR or firewall integration (none exists), a real LLM provider's own data handling (none is configured).
 

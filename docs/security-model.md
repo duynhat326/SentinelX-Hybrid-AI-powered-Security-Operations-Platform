@@ -43,6 +43,9 @@ People sign in through the dashboard with the same bearer tokens; the page hides
 ## Audit log
 `audit_logs` records who did what, to what, with which outcome (`ok` or `denied`), from which IP: logins and failed logins, logouts, user creation and changes, **every refusal of an identified caller** (`authz.denied`, with the permission that was missing), each AI investigation run, IOC creation and deletion, and every response proposal, approval, execution, rejection and rollback (and each refusal), and **every external threat-intelligence lookup** (caller, provider, indicator, outcome; never the key). Details are redacted and capped. Admins read it at `GET /api/v1/audit-logs` (filters `action`, `actor`, `outcome`). The application has no route or code path that updates or deletes a row. An action and its audit row commit in the same transaction; a refusal commits its audit row before answering 403.
 
+## Ollama (lab LLM server)
+Ollama has no authentication. Never publish its port or bind it to a LAN address: the Compose service has no `ports:` and is reachable only on the Compose network. The backend rejects public IP literals as `SENTINELX_LLM_OLLAMA_URL`. Prompts contain redacted log data and stay on the lab host. A model pull is a download from a third party: pin the model by digest and record it in [ai-investigation.md](ai-investigation.md). Abuse of the endpoint is bounded by the `llm` rate limit, `SENTINELX_LLM_TIMEOUT_SECONDS` and the container's `mem_limit`.
+
 ## Limits (not done, on purpose or not yet)
 - Audit immutability is by convention, not enforced by the database: someone with database access can edit it. A trigger or an external log sink would close that.
 - Requests with no valid identity (401) are not audited, to avoid flooding the log; only failed **logins** are.

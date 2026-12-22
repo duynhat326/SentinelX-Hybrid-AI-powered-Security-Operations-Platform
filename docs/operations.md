@@ -30,6 +30,11 @@ The procedure was run with `pg_dump -Fc` and `pg_restore --no-owner` on PostgreS
 
 **Not checked:** the exact `docker compose exec` forms above against the Compose stack (the run used a standalone PostgreSQL container with the same tools), restore of a very large database, point-in-time recovery, and starting the full application on the restored copy.
 
+## Local LLM (Ollama, `ai` profile)
+- Start: `docker compose --profile ai up -d ollama`, then `docker compose exec ollama ollama pull qwen2.5:3b-instruct` once. The default `docker compose up` does not start it.
+- Stop: `docker compose --profile ai stop ollama`.
+- Remove the model volume (frees several GB; models must be pulled again): `docker compose --profile ai rm -sf ollama && docker volume rm sentinelx_ollama` (check the exact name with `docker volume ls`).
+
 ## Reset and housekeeping
 - `docker compose down` stops everything and keeps the data; `docker compose down -v` also deletes the volume (the database).
 - SentinelX never deletes events or alerts; there is no retention job. The database grows with log volume: plan disk space and a retention policy outside the application.
