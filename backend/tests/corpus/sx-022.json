@@ -1,0 +1,350 @@
+{
+ "rule": "SX-022",
+ "description": "Synthetic labeled cases. A regression corpus, not a real-world evaluation.",
+ "cases": [
+  {
+   "id": "SX-022-m01",
+   "rule": "SX-022",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "append to cron.d",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sh",
+      "-c",
+      "echo '* * * * * root /tmp/a' >> /etc/cron.d/sync"
+     ],
+     "user": "alice",
+     "exe": "/usr/bin/dash"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-m02",
+   "rule": "SX-022",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "append authorized key",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sh",
+      "-c",
+      "echo ssh-ed25519 AAAA >> /root/.ssh/authorized_keys"
+     ],
+     "user": "alice",
+     "exe": "/usr/bin/dash"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-m03",
+   "rule": "SX-022",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "tee a unit file",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "tee",
+      "/etc/systemd/system/sync.service"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-m04",
+   "rule": "SX-022",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "copy into cron.daily",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "cp",
+      "/tmp/a",
+      "/etc/cron.daily/a"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-m05",
+   "rule": "SX-022",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "crontab from file",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "crontab",
+      "/tmp/cron.txt"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-m06",
+   "rule": "SX-022",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "crontab from stdin",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sh",
+      "-c",
+      "echo '@reboot /tmp/a' | crontab -"
+     ],
+     "user": "alice",
+     "exe": "/usr/bin/dash"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-m07",
+   "rule": "SX-022",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "sed in crontab",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sed",
+      "-i",
+      "s/a/b/",
+      "/etc/crontab"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-m08",
+   "rule": "SX-022",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "enable unit from tmp",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "systemctl",
+      "enable",
+      "/tmp/x.service"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-m09",
+   "rule": "SX-022",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "user unit",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sh",
+      "-c",
+      "cat unit > /home/bob/.config/systemd/user/x.service"
+     ],
+     "user": "alice",
+     "exe": "/usr/bin/dash"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-g01",
+   "rule": "SX-022",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "editor",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "vim",
+      "/etc/cron.d/sync"
+     ],
+     "user": "alice"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-022-g02",
+   "rule": "SX-022",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "shell builtin redirect in an interactive shell",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "echo",
+      "key"
+     ],
+     "user": "alice"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-022-b01",
+   "rule": "SX-022",
+   "label": "benign",
+   "synthetic": true,
+   "note": "list crontab",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "crontab",
+      "-l"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-b02",
+   "rule": "SX-022",
+   "label": "benign",
+   "synthetic": true,
+   "note": "edit crontab",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "crontab",
+      "-e"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-b03",
+   "rule": "SX-022",
+   "label": "benign",
+   "synthetic": true,
+   "note": "restart service",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "systemctl",
+      "restart",
+      "nginx"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-b04",
+   "rule": "SX-022",
+   "label": "benign",
+   "synthetic": true,
+   "note": "enable packaged service",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "systemctl",
+      "enable",
+      "nginx"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-b05",
+   "rule": "SX-022",
+   "label": "benign",
+   "synthetic": true,
+   "note": "read cron file",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "cat",
+      "/etc/crontab"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-b06",
+   "rule": "SX-022",
+   "label": "benign",
+   "synthetic": true,
+   "note": "back up crontab",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "cp",
+      "/etc/crontab",
+      "/srv/backup/crontab"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-b07",
+   "rule": "SX-022",
+   "label": "benign",
+   "synthetic": true,
+   "note": "list unit directory",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sh",
+      "-c",
+      "ls /etc/systemd/system/ > /tmp/units"
+     ],
+     "user": "alice",
+     "exe": "/usr/bin/dash"
+    }
+   ]
+  },
+  {
+   "id": "SX-022-b08",
+   "rule": "SX-022",
+   "label": "benign",
+   "synthetic": true,
+   "note": "read keys",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sh",
+      "-c",
+      "cat ~/.ssh/authorized_keys | wc -l"
+     ],
+     "user": "alice",
+     "exe": "/usr/bin/dash"
+    }
+   ]
+  }
+ ]
+}

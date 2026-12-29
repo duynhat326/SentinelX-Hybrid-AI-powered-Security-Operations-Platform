@@ -31,14 +31,15 @@ from app.risk_engine.score import SEVERITY_ORDER, Weights, risk_score
 Entity = tuple[str, str]
 
 # shortcut: fixed lists, extend when real data shows over-linking. Names attackers guess or every host has.
-GENERIC_USERS = {"root", "admin", "administrator", "guest", "system", "test", "user", "ubuntu", "pi", "oracle", "postgres", "-"}
+GENERIC_USERS = {"root", "admin", "administrator", "guest", "system", "test", "user", "ubuntu", "pi", "oracle", "postgres", "-",
+                 "www-data", "www", "apache", "nginx", "httpd", "tomcat", "nobody", "daemon", "unset"}
 _SYSTEM_PATHS = ("c:\\windows\\", "c:\\program files", "/usr/", "/bin/", "/sbin/", "/lib")
 _PRIORITY = {"ip": 0, "user": 1, "process": 2, "host": 3}  # most specific link wins as the recorded reason
 
 
 def _norm_user(u: str | None) -> str | None:
     n = (u or "").replace("/", "\\").split("\\")[-1].strip().lower()  # LAB\Alice and alice are one user
-    return None if not n or n in GENERIC_USERS else n
+    return None if not n or n in GENERIC_USERS or n.isdigit() else n
 
 
 def _ip_ok(ip: str | None) -> bool:

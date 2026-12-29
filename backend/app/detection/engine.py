@@ -11,6 +11,15 @@ from app.core.config import Settings
 from app.core.netutil import is_external
 from app.core.timeutil import utc as _utc
 from app.database.models import Alert, AlertEvent, DetectionRule, Incident, IncidentAlert, SecurityEvent
+from app.detection.linux import (
+    download_execute,
+    log_tampering,
+    path_traversal,
+    persistence,
+    reverse_shell,
+    shadow_read,
+    web_shell,
+)
 from app.detection.windows import (
     NET_EXE,
     PS_EXE,
@@ -204,6 +213,24 @@ RULES: list[Rule] = [
     Rule("SX-017", "Burst of account and host discovery commands", "low", ["T1033", "T1087", "T1082", "T1016"],
          [f"https://attack.mitre.org/techniques/{t}/" for t in ("T1033", "T1087", "T1082", "T1016")],
          discovery_burst, tags=["windows", "discovery"]),
+    Rule("SX-018", "Path traversal or file inclusion attempt in a web request", "medium", ["T1190"],
+         ["https://attack.mitre.org/techniques/T1190/"], path_traversal, tags=["web", "initial-access"]),
+    Rule("SX-019", "Web service account running a shell or reconnaissance command", "high", ["T1505.003", "T1059.004"],
+         ["https://attack.mitre.org/techniques/T1505/003/", "https://attack.mitre.org/techniques/T1059/004/"],
+         web_shell, tags=["linux", "execution"]),
+    Rule("SX-020", "Downloaded content executed on Linux", "high", ["T1105", "T1059.004"],
+         ["https://attack.mitre.org/techniques/T1105/", "https://attack.mitre.org/techniques/T1059/004/"],
+         download_execute, tags=["linux", "execution"]),
+    Rule("SX-021", "Reverse shell command", "critical", ["T1059.004"],
+         ["https://attack.mitre.org/techniques/T1059/004/"], reverse_shell, tags=["linux", "command-and-control"]),
+    Rule("SX-022", "Linux persistence through cron, systemd or authorized_keys", "medium", ["T1053.003", "T1543.002", "T1098.004"],
+         [f"https://attack.mitre.org/techniques/{t}/" for t in ("T1053/003", "T1543/002", "T1098/004")],
+         persistence, tags=["linux", "persistence"]),
+    Rule("SX-023", "Linux log, history or file timestamp tampering", "high", ["T1070.002", "T1070.003", "T1070.006"],
+         [f"https://attack.mitre.org/techniques/{t}/" for t in ("T1070/002", "T1070/003", "T1070/006")],
+         log_tampering, tags=["linux", "defense-evasion"]),
+    Rule("SX-024", "Password shadow file read", "high", ["T1003.008"],
+         ["https://attack.mitre.org/techniques/T1003/008/"], shadow_read, tags=["linux", "credential-access"]),
 ]
 
 

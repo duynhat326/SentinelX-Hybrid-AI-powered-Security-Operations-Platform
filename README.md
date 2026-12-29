@@ -28,7 +28,7 @@ The layout follows SIEM consoles (system bar with quick find, app bar of views, 
 flowchart LR
   C[Collectors: sshd, Sysmon, Wazuh] -->|X-API-Key| I[Ingest and normalize]
   I --> S[(PostgreSQL)]
-  I --> D[Detection rules SX-001..009]
+  I --> D[Detection rules SX-001..024]
   D --> A[Alerts] --> K[Correlation into incidents] --> R[Risk score 0-100]
   K --> AI[AI investigation, advisory only]
   K --> T[Threat intel: local IOCs, optional lookups]
@@ -88,7 +88,7 @@ Bearer token for people, `X-API-Key` for collectors; only `/health` and login ar
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | liveness |
-| POST | `/api/v1/events` | body `{"source": "linux_auth"\|"sysmon"\|"wazuh"\|"windows_security", "payload": "<sshd line, Sysmon EventID 1/3/11/12/13 JSON, a Wazuh alert JSON wrapping one of those, or Windows Security 4624/4625/4698/1102 (System 104) JSON>"}` |
+| POST | `/api/v1/events` | body `{"source": "linux_auth"\|"sysmon"\|"wazuh"\|"windows_security"\|"linux_auditd"\|"web_access", "payload": "<sshd line, auditd records of one execve, web access line with the server name first, Sysmon EventID 1/3/11/12/13 JSON, a Wazuh alert JSON wrapping one of those, or Windows Security 4624/4625/4698/1102 (System 104) JSON>"}` |
 | GET | `/api/v1/alerts`, `/api/v1/rules` | newest alerts with evidence ids; rules and their enabled state |
 | GET | `/api/v1/incidents`, `/api/v1/incidents/{id}` | incidents by risk (filters `status`, `min_risk`, `limit`); breakdown, entities, alerts, evidence timeline |
 | POST | `/api/v1/incidents/{id}/investigate` | AI triage and investigation (503 when the provider is `none`; 10 runs per minute per IP) |

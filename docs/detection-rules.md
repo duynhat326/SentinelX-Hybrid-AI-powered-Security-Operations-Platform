@@ -1,6 +1,6 @@
 # Detection rules
 
-Rules are deterministic Python functions in `backend/app/detection/engine.py`. They run on every ingested event, need no LLM, and each carries an id, severity, MITRE ATT&CK technique ids and references. Their metadata is mirrored into the `detection_rules` table at startup; an operator can switch a rule off by setting `detection_rules.enabled = false` (the sync never overwrites that flag). There is no API to toggle rules yet.
+Rules are deterministic Python functions in `backend/app/detection/engine.py`. They run on every ingested event, need no LLM, and each carries an id, severity, MITRE ATT&CK technique ids and references. Their metadata is mirrored into the `detection_rules` table at startup; an operator can switch a rule off with `PATCH /api/v1/rules/{id}` (the sync never overwrites that flag).
 
 | ID | Title | Severity | MITRE | Needs |
 |---|---|---|---|---|
@@ -21,10 +21,29 @@ Rules are deterministic Python functions in `backend/app/detection/engine.py`. T
 | SX-015 | Data transfer with a cloud copy tool | high | T1567.002 | Sysmon 1 |
 | SX-016 | Process started through WinRM remoting | medium | T1021.006 | Sysmon 1 |
 | SX-017 | Burst of account and host discovery commands | low | T1033, T1087, T1082, T1016 | Sysmon 1 |
+| SX-018 | Path traversal or file inclusion attempt in a web request | medium | T1190 | web access log |
+| SX-019 | Web service account running a shell or reconnaissance command | high | T1505.003, T1059.004 | auditd execve |
+| SX-020 | Downloaded content executed on Linux | high | T1105, T1059.004 | auditd execve |
+| SX-021 | Reverse shell command | critical | T1059.004 | auditd execve |
+| SX-022 | Linux persistence through cron, systemd or authorized_keys | medium | T1053.003, T1543.002, T1098.004 | auditd execve |
+| SX-023 | Linux log, history or file timestamp tampering | high | T1070.002, T1070.003, T1070.006 | auditd execve |
+| SX-024 | Password shadow file read | high | T1003.008 | auditd execve |
 
 Events can arrive directly or relayed by Wazuh (`source: "wazuh"`); relayed events are normalized first, so every rule treats them the same. Wazuh relays Sysmon and sshd only, not Windows Security events.
 
 Windows Security events are sent with `source: "windows_security"` as flat JSON: `EventID`, `Computer`, `TimeCreated` (or `UtcTime`), then `TargetUserName`, `IpAddress`, `IpPort` for 4624/4625, `TaskName`, `TaskContent` for 4698, `SubjectUserName` for 1102. Event 104 (System channel, log cleared) is accepted through the same source. Sysmon registry `DeleteValue` events are accepted and stored as `delete_value`.
+
+## Linux auditd and web access sources
+
+**`source: "linux_auditd"`.** One payload is one process execution: every record of the event (`SYSCALL`, `EXECVE`, `CWD`, `PATH`, ...) joined by newlines. All records must carry the same `msg=audit(time:serial)`, the `node=` field is required (set `name_format = HOSTNAME` in `auditd.conf`) and must agree across records, and there must be an `EXECVE` record. Hex-encoded values and chunked arguments (`a2[0]=`, `a2[1]=`) are decoded; control characters become spaces. The user is the enriched `UID="name"` when `log_format = ENRICHED`; otherwise uid 0, 33 and 48 are read as `root`, `www-data` and `apache`, and any other uid stays numeric. Only decoded, redacted fields are stored, never the original lines, so a hex-encoded secret does not survive. auditd logs `execve` only if a rule asks for it, for example `-a always,exit -F arch=b64 -S execve -k exec`.
+
+**`source: "web_access"`.** One payload is one line: the server's configured name, optionally with `:port`, then the nginx/Apache combined format. In Apache use `%v` or `%v:%p` in front of the combined format; in nginx use `$server_name`, not `$host`, which the client controls. The request line is stored as `METHOD target`, the status only in the raw record. Identical lines within one second are one event.
+
+`lab/linux_replay.py` groups an auditd log by serial, keeps events that have `EXECVE`, and sends them and access log lines to the API.
+
+**Limits shared by SX-019 to SX-024.** They read the arguments of one `execve`. A script given to `sh -c`, `su -c` or `runuser -c` is split into commands; argument boundaries are not preserved after joining. What an interactive shell does itself (redirects, `history`, `export`, pipes between separate programs) and the contents of script files are invisible.
+
+**Correlation.** Events of both sources link on host and source IP, so configure the web server name to equal the auditd `node` name if web and process alerts should join. Service accounts (`www-data`, `apache`, `nginx`, `tomcat`, `nobody`, `daemon`, ...) and numeric user ids never link incidents.
 
 ## Alert merging
 
@@ -118,9 +137,44 @@ An alert is keyed by `(rule_id, host, group_key)`. A new matching event is added
 - **Expected false positives:** troubleshooting by an administrator, inventory and logon scripts.
 - **Known gaps:** discovery spread out over longer than the window or across users, and discovery through APIs that creates no child process.
 
+### SX-018 Path traversal or file inclusion attempt in a web request
+- **Fires when** the request target, after up to three rounds of URL decoding (including the overlong `%c0%ae` forms, `..;/` and backslashes), holds two or more consecutive `../`, a sensitive file (`/etc/passwd`, `shadow`, `group`, `hosts`, `/proc/self/...`, `win.ini`, `boot.ini`) after `../`, `=`, `:` or as the path itself, or a `php://filter`, `php://input`, `expect://`, `phar://`, `zip://` or `data://text` parameter value. Alerts merge per source IP. It reports an attempt, whatever the response status.
+- **Expected false positives:** internet scanners (real attempts, rarely successful), search boxes where someone types `/etc/passwd`, applications that pass relative paths with `../../` in parameters.
+- **Known gaps:** a single `../` to an ordinary file, payloads in POST bodies, headers or cookies, more than three layers of encoding, `%u002e` style encoding.
+
+### SX-019 Web service account running a shell or reconnaissance command
+- **Fires when** `www-data`, `apache`, `nginx`, `httpd`, `tomcat`, `www`, `wwwrun`, `lighttpd` or `caddy` runs `whoami`, `id`, `uname`, `nc`, `socat` or inline interpreter code; starts a shell with no script; or runs a shell script that uses one of those, `curl`, `wget`, `chmod`, `base64`, `crontab`, `ssh`, a program under `/tmp`, `/var/tmp` or `/dev/shm`, `/etc/passwd`, `/etc/shadow` or `/dev/tcp/`. Alerts merge per account.
+- **Expected false positives:** applications and plugins that shell out to `curl` or `id`, monitoring agents running as a web account, scheduled jobs run as `www-data`.
+- **Known gaps:** web applications under their own account name or an unmapped numeric uid, commands that look ordinary (`ls`, `cat config.php`), code that runs inside the web process.
+
+### SX-020 Downloaded content executed on Linux
+- **Fires when** a shell script pipes `curl` or `wget` into a shell or a bare interpreter (also through `base64 -d`), runs the output through `$( )` or `<( )`, or downloads and then makes a file executable or runs one from a temporary directory. Across separate events: a `chmod` adding execute permission on a file named by a `curl` or `wget` command on the same host within `bruteforce_window_seconds` before it (at most 500 events are examined).
+- **Expected false positives:** vendor install scripts (`curl ... | sh`), provisioning and CI images.
+- **Known gaps:** a pipeline typed in an interactive shell, a downloaded script later run as `sh file` in a separate event, other downloaders (`scp`, `ftp`, interpreter libraries).
+
+### SX-021 Reverse shell command
+- **Fires when** a shell script redirects into `/dev/tcp` or `/dev/udp` with `>&`, `&>`, a numbered `<>` or `0<&`; `nc`/`ncat` uses `-e`, `-c` or `--exec` with a shell; `mkfifo`, a network client and a shell appear in one script; `socat` joins `exec:`/`system:` to TCP; or inline Python, Perl, Ruby or PHP code opens a socket and starts a process.
+- **Expected false positives:** debugging tunnels and some deployment tools that use `socat` or `nc -e` on purpose.
+- **Known gaps:** payloads in script files, compiled implants, the same commands run one by one, other transports.
+
+### SX-022 Linux persistence through cron, systemd or authorized_keys
+- **Fires when** a shell redirect, `cp`, `mv`, `install`, `ln`, `rsync`, `scp`, `tee`, `sed -i` or `dd` writes under `/etc/cron*`, `/var/spool/cron`, a systemd unit directory or `.ssh/authorized_keys`; `crontab` loads a file or stdin; or `systemctl enable`/`link` names a unit under a temporary or home directory.
+- **Expected false positives:** configuration management, package scripts and administrators installing units, cron files or keys. Baseline before trusting it.
+- **Known gaps:** editors (`vi`, `nano`, `crontab -e`), files written by a program's own system calls, `at` jobs, shell profile files, `ld.so.preload`.
+
+### SX-023 Linux log, history or file timestamp tampering
+- **Fires when** history is cleared or disabled (`history -c`, `unset HISTFILE`, `HISTFILE=/dev/null`, `HISTSIZE=0`, `set +o history`); a current (not rotated) log or history file is removed, truncated, overwritten, shredded or linked to `/dev/null`; `shred` targets a temporary directory; `journalctl` vacuums to seconds or almost nothing; or `touch -r`/`--reference` changes an absolute path.
+- **Expected false positives:** image preparation and reset scripts, custom log rotation, build or packaging steps that copy timestamps.
+- **Known gaps:** editing a log in place (`sed -i`), stopping or reconfiguring `auditd`/`rsyslog`, `touch -d`/`-t`.
+
+### SX-024 Password shadow file read
+- **Fires when** a tool that reads or copies content (`cat`, `grep`, `head`, `cp`, `tar`, `dd`, `curl`, an interpreter and similar) names `/etc/shadow`, `/etc/gshadow` or their backups, or a shell redirects from them.
+- **Expected false positives:** backup jobs and compliance scanners.
+- **Known gaps:** relative paths, wildcards, archiving all of `/etc`, programs that open the file without naming it on the command line.
+
 ## Labeled corpus
 
-`backend/tests/corpus/sx-NNN.json` holds 314 synthetic cases (509 events): 176 malicious, 138 benign, including 32 **known gaps**, which are malicious techniques a rule deliberately does not cover. The test `test_every_corpus_case_behaves_as_labeled` replays every case through the API and requires each rule to behave as labeled; known gaps must still be missed, so improving a rule means flipping that case on purpose.
+`backend/tests/corpus/sx-NNN.json` holds 442 synthetic cases (643 events): 253 malicious, 189 benign, including 46 **known gaps**, which are malicious techniques a rule deliberately does not cover. The test `test_every_corpus_case_behaves_as_labeled` replays every case through the API and requires each rule to behave as labeled; known gaps must still be missed, so improving a rule means flipping that case on purpose.
 
 Result of the last run (the same table prints with `uv run pytest -s tests/test_corpus.py`):
 
@@ -143,10 +197,17 @@ Result of the last run (the same table prints with `uv run pytest -s tests/test_
 | SX-015 | 8 | 2 | 0 | 7 | 1.00 | 0.80 |
 | SX-016 | 6 | 2 | 0 | 5 | 1.00 | 0.75 |
 | SX-017 | 6 | 2 | 0 | 6 | 1.00 | 0.75 |
+| SX-018 | 10 | 2 | 0 | 7 | 1.00 | 0.83 |
+| SX-019 | 9 | 2 | 0 | 7 | 1.00 | 0.82 |
+| SX-020 | 9 | 2 | 0 | 7 | 1.00 | 0.82 |
+| SX-021 | 8 | 2 | 0 | 7 | 1.00 | 0.80 |
+| SX-022 | 9 | 2 | 0 | 8 | 1.00 | 0.82 |
+| SX-023 | 10 | 2 | 0 | 8 | 1.00 | 0.83 |
+| SX-024 | 8 | 2 | 0 | 7 | 1.00 | 0.80 |
 
-**How to read this.** These are regression numbers, not an evaluation. The same author wrote the rules and the cases, so precision of 1.00 mostly shows the rules do what they were written to do on cases the author thought of, and says little about real traffic. Recall below the 0.85 initial target for SX-001, SX-003, SX-004, SX-006, SX-009, SX-010, SX-011, SX-012, SX-013, SX-014, SX-015, SX-016, SX-017 comes from the deliberate known-gap cases. The real evaluation (Milestone 8) needs independently produced events from the lab. Nothing here was run on real telemetry.
+**How to read this.** These are regression numbers, not an evaluation. The same author wrote the rules and the cases, so precision of 1.00 mostly shows the rules do what they were written to do on cases the author thought of, and says little about real traffic. Recall below the 0.85 initial target for SX-001, SX-003, SX-004, SX-006, SX-009, SX-010, SX-011, SX-012, SX-013, SX-014, SX-015, SX-016, SX-017, SX-018, SX-019, SX-020, SX-021, SX-022, SX-023, SX-024 comes from the deliberate known-gap cases. The real evaluation (Milestone 8) needs independently produced events from the lab. Nothing here was run on real telemetry.
 
-Case format: `events` are compact descriptions (`k` = `p` process create, `n` network connect, `fc` file create, `r` registry set value, `r12` registry key create/delete, `f` failed SSH login, `s` successful SSH login, `w` Windows Security event) expanded into raw Sysmon JSON or sshd lines by `backend/tests/corpus_runner.py`. All hosts, users and addresses are fictional or in documentation ranges; nothing in the corpus executes anything.
+Case format: `events` are compact descriptions (`k` = `p` process create, `n` network connect, `fc` file create, `r` registry set value, `r12` registry key create/delete, `f` failed SSH login, `s` successful SSH login, `w` Windows Security event, `x` auditd execution, `wa` web access line) expanded into raw Sysmon JSON or sshd lines by `backend/tests/corpus_runner.py`. All hosts, users and addresses are fictional or in documentation ranges; nothing in the corpus executes anything.
 
 ## Adding a rule
 1. Write a `check(db, ev, cfg)` function returning `(group_key, [evidence events])` or `None`, and add a `Rule(...)` entry to `RULES`.

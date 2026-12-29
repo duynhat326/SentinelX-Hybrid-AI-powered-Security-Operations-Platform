@@ -180,6 +180,110 @@ def normalize_wazuh(alert: dict, max_raw: int) -> tuple[NormalizedEvent, dict]:
     raise NormalizationError("wazuh alert has neither data.win nor full_log")
 
 
+_BOUNDED_SECRET = re.compile(r"""(?i)(password|passwd|token|api[_-]?key|secret)(\s*[=:]\s*)[^\s&|;<>"']+""")
+_AUDIT_ID = re.compile(r"\bmsg=audit\((\d{1,11}\.\d{1,6}):(\d{1,20})\)")
+_AUDIT_FIELD = re.compile(r"""(?:^|\s)([A-Za-z_][A-Za-z0-9_\[\]-]{0,32})=("[^"]*"|'[^']*'|\S*)""")
+_AUDIT_ARG = re.compile(r"a(\d{1,4})(?:\[(\d{1,4})\])?")
+_HEX = re.compile(r"(?:[0-9A-Fa-f]{2})+")
+_CONTROL = re.compile(r"[\x00-\x09\x0b-\x1f\x7f]")
+_NODE = re.compile(r"[A-Za-z0-9._-]{1,255}")
+_UID_NAMES = {"0": "root", "33": "www-data", "48": "apache"}
+_WEB = re.compile(
+    r"^(?P<host>[A-Za-z0-9._-]{1,255})(?::\d{1,5})? (?P<ip>\S{1,45}) \S+ (?P<user>.*?) \[(?P<ts>[^\]]{1,40})\] "
+    r'"(?P<req>[^"\\]*(?:\\.[^"\\]*)*)" (?P<status>\d{3}) (?:\d+|-)(?: .*)?$'
+)
+_METHOD = re.compile(r"[A-Za-z_-]{1,32}")
+
+
+def redact_bounded(text: str) -> str:
+    return _BOUNDED_SECRET.sub(r"\1\2[REDACTED]", text)
+
+
+def _audit_value(raw: str) -> tuple[str, bool]:
+    quoted = len(raw) > 1 and raw[0] in "\"'" and raw[-1] == raw[0]
+    return (raw[1:-1] if quoted else raw), quoted
+
+
+def _audit_text(value: str, quoted: bool) -> str:
+    if not quoted and _HEX.fullmatch(value):
+        value = bytes.fromhex(value).decode("utf-8", "replace")
+    return _CONTROL.sub(" ", value).replace("\n", "; ")
+
+
+def normalize_linux_auditd(payload: str) -> tuple[NormalizedEvent, dict]:
+    ids: set[tuple[str, str]] = set()
+    nodes: set[str] = set()
+    syscall: dict[str, str] = {}
+    chunks: dict[tuple[int, int], tuple[str, bool]] = {}
+    cwd = ""
+    for line in payload.split("\n"):
+        if not line.strip():
+            continue
+        m = _AUDIT_ID.search(line)
+        if not m:
+            raise NormalizationError("auditd line without msg=audit(time:serial)")
+        ids.add((m[1], m[2]))
+        fields = dict(_AUDIT_FIELD.findall(line))
+        if "node" in fields:
+            nodes.add(fields["node"])
+        kind = fields.get("type")
+        if kind == "SYSCALL":
+            syscall = fields
+        elif kind == "CWD" and "cwd" in fields:
+            cwd = _audit_text(*_audit_value(fields["cwd"]))
+        elif kind == "EXECVE":
+            for key, raw in fields.items():
+                if a := _AUDIT_ARG.fullmatch(key):
+                    chunks[(int(a[1]), int(a[2] or 0))] = _audit_value(raw)
+    if len(ids) != 1:
+        raise NormalizationError("auditd payload must hold the records of exactly one event")
+    if len(nodes) != 1 or not _NODE.fullmatch(node := next(iter(nodes))):
+        raise NormalizationError("auditd records need one valid node= host name")
+    if not chunks:
+        raise NormalizationError("auditd event has no EXECVE record")
+    parts: dict[int, list[tuple[str, bool]]] = {}
+    for (index, _), value in sorted(chunks.items()):
+        parts.setdefault(index, []).append(value)
+    argv = [_audit_text("".join(v for v, _ in p), any(q for _, q in p)) for p in parts.values()]
+    exe = _audit_text(*_audit_value(syscall["exe"])) if "exe" in syscall else argv[0]
+    uid = syscall.get("uid", "")
+    user = _audit_value(syscall["UID"])[0] if "UID" in syscall else _UID_NAMES.get(uid, uid)
+    command = redact_bounded(" ".join(argv))
+    stamp, serial = next(iter(ids))
+    try:
+        ev = NormalizedEvent(
+            timestamp=datetime.fromtimestamp(float(stamp), UTC), source="linux_auditd", host=node,
+            category="process", action="create", user=_opt(user), process_name=_opt(exe), command_line=command or None,
+        )
+    except (ValueError, OverflowError, OSError) as e:
+        raise NormalizationError(f"invalid auditd event: {e!r}") from e
+    record = {"serial": serial, "time": stamp, "node": node, "exe": exe, "command_line": command, "user": user,
+              "cwd": redact_bounded(cwd), "ppid": syscall.get("ppid", ""), "pid": syscall.get("pid", "")}
+    return ev, record
+
+
+def normalize_web_access(line: str) -> tuple[NormalizedEvent, dict]:
+    line = _CONTROL.sub(" ", line.strip())
+    m = _WEB.match(line)
+    if not m:
+        raise NormalizationError("unrecognized access log line (expected: host, then the combined log format)")
+    words = m["req"].split(" ")
+    if len(words) > 2 and words[-1].startswith("HTTP/"):
+        words.pop()
+    if len(words) < 2 or not _METHOD.fullmatch(words[0]):
+        raise NormalizationError("access log request has no method and path")
+    method, target = words[0].upper(), redact_bounded(" ".join(words[1:]))
+    try:
+        ev = NormalizedEvent(
+            timestamp=datetime.strptime(m["ts"], "%d/%b/%Y:%H:%M:%S %z").astimezone(UTC), source="web_access",
+            host=m["host"], category="web", action=method, user=_opt(m["user"]), src_ip=m["ip"],
+            command_line=f"{method} {target}",
+        )
+    except (ValueError, OverflowError) as e:
+        raise NormalizationError(f"invalid access log line: {e!r}") from e
+    return ev, {"line": redact_bounded(line), "status": m["status"]}
+
+
 def redact_obj(o: Any) -> Any:
     if isinstance(o, str):
         return redact(o)
@@ -195,6 +299,13 @@ def prepare(source: str, payload: str, max_raw: int, now: datetime | None = None
     if source == "linux_auth":
         payload = redact(payload)
         return normalize_linux_auth(payload, now), {"line": payload[:max_raw]}, dedup_hash(source, payload)
+    if source == "linux_auditd":
+        ev, record = normalize_linux_auditd(payload)
+        key = json.dumps(record, sort_keys=True)
+        return ev, {"record": {k: v[:max_raw] for k, v in record.items()}}, dedup_hash(source, key)
+    if source == "web_access":
+        ev, record = normalize_web_access(payload)
+        return ev, {**record, "line": record["line"][:max_raw]}, dedup_hash(source, record["line"])
     if source not in ("sysmon", "wazuh", "windows_security"):
         raise NormalizationError(f"unsupported source {source!r}")
     try:

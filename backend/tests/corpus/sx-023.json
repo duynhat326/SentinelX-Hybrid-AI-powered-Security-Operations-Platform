@@ -1,0 +1,377 @@
+{
+ "rule": "SX-023",
+ "description": "Synthetic labeled cases. A regression corpus, not a real-world evaluation.",
+ "cases": [
+  {
+   "id": "SX-023-m01",
+   "rule": "SX-023",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "clear history",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sh",
+      "-c",
+      "history -c"
+     ],
+     "user": "alice",
+     "exe": "/usr/bin/dash"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-m02",
+   "rule": "SX-023",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "unset history file",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sh",
+      "-c",
+      "unset HISTFILE"
+     ],
+     "user": "alice",
+     "exe": "/usr/bin/dash"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-m03",
+   "rule": "SX-023",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "history to null",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sh",
+      "-c",
+      "export HISTFILE=/dev/null"
+     ],
+     "user": "alice",
+     "exe": "/usr/bin/dash"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-m04",
+   "rule": "SX-023",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "remove auth log",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "rm",
+      "-f",
+      "/var/log/auth.log"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-m05",
+   "rule": "SX-023",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "truncate log",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sh",
+      "-c",
+      "cat /dev/null > /var/log/wtmp"
+     ],
+     "user": "alice",
+     "exe": "/usr/bin/dash"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-m06",
+   "rule": "SX-023",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "truncate command",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "truncate",
+      "-s",
+      "0",
+      "/var/log/syslog"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-m07",
+   "rule": "SX-023",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "shred history",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "shred",
+      "-u",
+      "/home/bob/.bash_history"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-m08",
+   "rule": "SX-023",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "link history to null",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "ln",
+      "-sf",
+      "/dev/null",
+      "/root/.bash_history"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-m09",
+   "rule": "SX-023",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "timestomp",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "touch",
+      "-r",
+      "/bin/ls",
+      "/tmp/.x"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-m10",
+   "rule": "SX-023",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "vacuum journal",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "journalctl",
+      "--vacuum-time=1s"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-g01",
+   "rule": "SX-023",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "editing a log with sed",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sed",
+      "-i",
+      "/sshd/d",
+      "/var/log/auth.log"
+     ],
+     "user": "alice"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-023-g02",
+   "rule": "SX-023",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "stopping the audit daemon",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "systemctl",
+      "stop",
+      "auditd"
+     ],
+     "user": "alice"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-023-b01",
+   "rule": "SX-023",
+   "label": "benign",
+   "synthetic": true,
+   "note": "remove rotated log",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "rm",
+      "/var/log/syslog.2.gz"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-b02",
+   "rule": "SX-023",
+   "label": "benign",
+   "synthetic": true,
+   "note": "append to log",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sh",
+      "-c",
+      "echo ok >> /var/log/syslog"
+     ],
+     "user": "alice",
+     "exe": "/usr/bin/dash"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-b03",
+   "rule": "SX-023",
+   "label": "benign",
+   "synthetic": true,
+   "note": "read log",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "tail",
+      "-n",
+      "20",
+      "/var/log/auth.log"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-b04",
+   "rule": "SX-023",
+   "label": "benign",
+   "synthetic": true,
+   "note": "relative touch reference",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "touch",
+      "-r",
+      "src/a.c",
+      "build/a.o"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-b05",
+   "rule": "SX-023",
+   "label": "benign",
+   "synthetic": true,
+   "note": "weekly vacuum",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "journalctl",
+      "--vacuum-time=4weeks"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-b06",
+   "rule": "SX-023",
+   "label": "benign",
+   "synthetic": true,
+   "note": "show history",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "sh",
+      "-c",
+      "history | tail"
+     ],
+     "user": "alice",
+     "exe": "/usr/bin/dash"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-b07",
+   "rule": "SX-023",
+   "label": "benign",
+   "synthetic": true,
+   "note": "remove temp file",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "rm",
+      "-rf",
+      "/tmp/build"
+     ],
+     "user": "alice"
+    }
+   ]
+  },
+  {
+   "id": "SX-023-b08",
+   "rule": "SX-023",
+   "label": "benign",
+   "synthetic": true,
+   "note": "grep for the pattern",
+   "events": [
+    {
+     "k": "x",
+     "argv": [
+      "grep",
+      "history -c",
+      "/srv/audit.sh"
+     ],
+     "user": "alice"
+    }
+   ]
+  }
+ ]
+}
