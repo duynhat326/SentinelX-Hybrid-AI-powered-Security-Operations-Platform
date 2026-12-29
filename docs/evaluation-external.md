@@ -43,10 +43,24 @@ Alerts matching no label were not all reviewed. A sample of the service-executio
 
 Still missed: file drops written over SMB or into system folders, internal lateral connections, single discovery commands, and cleanup by deleting files.
 
+## Linux logs (rules SX-018 to SX-024)
+
+The auditd and web server logs of the same scenario were replayed with `lab/linux_replay.py`. There are no labels for the Linux side, so no detection rate is claimed.
+
+| Input | Sent | Accepted | Alerts |
+|---|---|---|---|
+| auditd execution events | 2010 | 2010 | SX-019: 3, SX-020: 2, SX-022: 1, SX-023: 2, SX-024: 4 |
+| web access lines | 96542 | 96536 (6 duplicates) | SX-018: 3 |
+
+- The first run rejected every web access line because the log used ISO 8601 timestamps. The parser now accepts them.
+- Attack payloads sent in request bodies never appear in an access log, so they cannot be detected from it.
+- The Linux and Windows activity ended up in separate incidents: nothing links the two hosts.
+- The alerts were not reviewed one by one.
+
 ## Limits
 
 - One scenario, made in a lab. These numbers do not estimate accuracy in any real environment.
 - The labels come from one person's answers about that scenario, turned into event matches by the same author who ran the measurement. Another labeller could split or merge actions and get a different total.
-- Only Sysmon events were replayed. Actions visible only in other logs are not counted.
+- The detection rate counts only actions visible in Sysmon.
 - There is no long benign baseline, so the false-positive count says nothing about a daily rate.
 - Rules changed after reading these results are tuned to this dataset. Re-measuring it then shows regression, not generalisation.
