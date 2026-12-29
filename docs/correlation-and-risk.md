@@ -25,7 +25,7 @@ Each alert records `reason`, the entity that linked it (`ip:203.0.113.50`, `user
 - **No duplicate incidents:** an alert belongs to at most one incident (`incident_alerts.alert_id` is the primary key); re-correlating the same alert changes nothing. Duplicate events never reach correlation.
 - **Time bound:** activity more than the window apart stays separate.
 - **Out-of-order arrival:** an earlier alert arriving later still joins and widens the incident's bounds.
-- **Closed incidents** are never extended (there is no API to close one yet; status is set in SQL).
+- **Closed incidents** are never joined, merged or reopened by new alerts (`POST /api/v1/incidents/{id}/close` and `/reopen`, permission `manage_incidents`); new alerts open a new incident. Detection does not merge new events into an alert that belongs to a closed incident; it opens a new alert. Reopening recomputes the score.
 - **Concurrency (PostgreSQL):** correlation takes a global advisory lock (after the per-host ingestion lock). Without it, alerts on different hosts created at the same instant open separate incidents; the concurrency test fails 4 runs in 5 with the lock removed and passes with it.
 - **Backfill:** alerts with no incident (created before this feature) are correlated at application startup; idempotent.
 
@@ -57,7 +57,7 @@ Defaults `w_sev=0.4`, `w_corr=0.3`, `w_ti=0.2`, `w_asset=0.1`. Override with `SE
 - The weights and point scales are **illustrative and uncalibrated**. Nothing here was fit to real incidents or validated against analyst judgement, so a score of 69 versus 56 says "more worrying by this heuristic", not a probability or a measured risk.
 - Correlation strength counts distinct rules, not how convincing the link is; a link by shared host is as strong as one by shared IP.
 - Severity is per rule, set by the author, not per event content.
-- Asset criticality defaults to 3 for every host until someone sets it (SQL, no API yet), so it contributes a constant until then.
+- Asset criticality defaults to 3 for every host until someone sets it (`PATCH /api/v1/assets/{hostname}` with `{"criticality": 1..5}`, permission `manage_assets`), so it contributes a constant until then. A change rescores the open incidents with alerts on that host; closed ones keep their score until reopened.
 - Renormalizing missing components raises scores slightly compared with treating them as zero. New or deleted IOCs rescore the open incidents involving that address at once; an expired verdict is only dropped from the score the next time the incident is recomputed.
 - Calibration needs labeled incidents; `docs/evaluation.md` shows what synthetic data can and cannot say about it (it cannot separate this score from plain severity).
 - **Shared addresses merge incidents.** Alerts that share an IP are linked, so unrelated hosts behind one NAT gateway, proxy or scanner address end up in one incident (found by the evaluation harness: when every host had the same source address, grouping precision fell to 0.58). Nothing excludes such addresses yet; a shared-address allowlist is future work.
@@ -67,5 +67,6 @@ Defaults `w_sev=0.4`, `w_corr=0.3`, `w_ti=0.2`, `w_asset=0.1`. Override with `SE
 |---|---|---|
 | GET | `/api/v1/incidents?limit=&status=&min_risk=` | summaries ordered by risk then recency: id, title, severity, status, risk_score, first/last seen, alert_count, hosts, MITRE techniques |
 | GET | `/api/v1/incidents/{id}?timeline_limit=` | summary plus `risk_breakdown`, `entities`, `alerts` (with `reason`), `timeline`, `timeline_total` |
+| POST | `/api/v1/incidents/{id}/close`, `/reopen` | optional `{"reason": "..."}` (max 500, kept in the audit log); 409 if already in that state |
 
 `GET /api/v1/alerts` also returns each alert's `incident_id`.

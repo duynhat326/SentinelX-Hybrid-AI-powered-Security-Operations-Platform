@@ -1,0 +1,203 @@
+{
+ "rule": "SX-016",
+ "description": "Synthetic labeled cases. A regression corpus, not a real-world evaluation.",
+ "cases": [
+  {
+   "id": "SX-016-m01",
+   "rule": "SX-016",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "cmd under wsmprovhost",
+   "events": [
+    {
+     "k": "p",
+     "img": "cmd.exe",
+     "par": "wsmprovhost.exe",
+     "cmd": "cmd.exe /c whoami"
+    }
+   ]
+  },
+  {
+   "id": "SX-016-m02",
+   "rule": "SX-016",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "PowerShell under wsmprovhost",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "wsmprovhost.exe",
+     "cmd": "powershell.exe -c Get-Date"
+    }
+   ]
+  },
+  {
+   "id": "SX-016-m03",
+   "rule": "SX-016",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "native tool under wsmprovhost",
+   "events": [
+    {
+     "k": "p",
+     "img": "ipconfig.exe",
+     "par": "wsmprovhost.exe",
+     "cmd": "ipconfig.exe /all"
+    }
+   ]
+  },
+  {
+   "id": "SX-016-m04",
+   "rule": "SX-016",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "unknown binary under wsmprovhost",
+   "events": [
+    {
+     "k": "p",
+     "img": "C:\\Temp\\a.exe",
+     "par": "wsmprovhost.exe",
+     "cmd": "C:\\Temp\\a.exe"
+    }
+   ]
+  },
+  {
+   "id": "SX-016-m05",
+   "rule": "SX-016",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "winrs shell",
+   "events": [
+    {
+     "k": "p",
+     "img": "cmd.exe",
+     "par": "winrshost.exe",
+     "cmd": "cmd.exe /c hostname"
+    }
+   ]
+  },
+  {
+   "id": "SX-016-m06",
+   "rule": "SX-016",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "net under wsmprovhost",
+   "events": [
+    {
+     "k": "p",
+     "img": "net.exe",
+     "par": "wsmprovhost.exe",
+     "cmd": "net.exe use"
+    }
+   ]
+  },
+  {
+   "id": "SX-016-m07",
+   "rule": "SX-016",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "remote execution through WMI instead",
+   "events": [
+    {
+     "k": "p",
+     "img": "cmd.exe",
+     "par": "WmiPrvSE.exe",
+     "cmd": "cmd.exe /c whoami"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-016-m08",
+   "rule": "SX-016",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "code running inside wsmprovhost without a child process",
+   "events": [
+    {
+     "k": "p",
+     "img": "notepad.exe",
+     "par": "explorer.exe",
+     "cmd": "notepad.exe"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-016-b01",
+   "rule": "SX-016",
+   "label": "benign",
+   "synthetic": true,
+   "note": "console host under wsmprovhost",
+   "events": [
+    {
+     "k": "p",
+     "img": "conhost.exe",
+     "par": "wsmprovhost.exe",
+     "cmd": "conhost.exe 0xffffffff"
+    }
+   ]
+  },
+  {
+   "id": "SX-016-b02",
+   "rule": "SX-016",
+   "label": "benign",
+   "synthetic": true,
+   "note": "error reporting under wsmprovhost",
+   "events": [
+    {
+     "k": "p",
+     "img": "WerFault.exe",
+     "par": "wsmprovhost.exe",
+     "cmd": "WerFault.exe -u -p 4"
+    }
+   ]
+  },
+  {
+   "id": "SX-016-b03",
+   "rule": "SX-016",
+   "label": "benign",
+   "synthetic": true,
+   "note": "local cmd",
+   "events": [
+    {
+     "k": "p",
+     "img": "cmd.exe",
+     "par": "explorer.exe",
+     "cmd": "cmd.exe /c whoami"
+    }
+   ]
+  },
+  {
+   "id": "SX-016-b04",
+   "rule": "SX-016",
+   "label": "benign",
+   "synthetic": true,
+   "note": "wsmprovhost itself starting",
+   "events": [
+    {
+     "k": "p",
+     "img": "wsmprovhost.exe",
+     "par": "svchost.exe",
+     "cmd": "wsmprovhost.exe -Embedding"
+    }
+   ]
+  },
+  {
+   "id": "SX-016-b05",
+   "rule": "SX-016",
+   "label": "benign",
+   "synthetic": true,
+   "note": "client side winrs",
+   "events": [
+    {
+     "k": "p",
+     "img": "winrs.exe",
+     "par": "explorer.exe",
+     "cmd": "winrs.exe -r:srv02 hostname"
+    }
+   ]
+  }
+ ]
+}

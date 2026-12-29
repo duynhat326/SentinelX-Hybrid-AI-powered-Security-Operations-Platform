@@ -1,0 +1,257 @@
+{
+ "rule": "SX-011",
+ "description": "Synthetic labeled cases. A regression corpus, not a real-world evaluation.",
+ "cases": [
+  {
+   "id": "SX-011-m01",
+   "rule": "SX-011",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "task running a script from Temp",
+   "events": [
+    {
+     "k": "p",
+     "img": "schtasks.exe",
+     "par": "explorer.exe",
+     "cmd": "schtasks.exe /create /tn Updater /tr \"C:\\Users\\a\\AppData\\Local\\Temp\\u.exe\" /sc daily"
+    }
+   ]
+  },
+  {
+   "id": "SX-011-m02",
+   "rule": "SX-011",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "task running PowerShell",
+   "events": [
+    {
+     "k": "p",
+     "img": "schtasks.exe",
+     "par": "explorer.exe",
+     "cmd": "schtasks.exe /create /tn Updater /tr \"powershell.exe -File C:\\x.ps1\" /sc minute /mo 5"
+    }
+   ]
+  },
+  {
+   "id": "SX-011-m03",
+   "rule": "SX-011",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "task at logon",
+   "events": [
+    {
+     "k": "p",
+     "img": "schtasks.exe",
+     "par": "explorer.exe",
+     "cmd": "schtasks.exe /create /tn Updater /tr C:\\tools\\a.exe /sc onlogon"
+    }
+   ]
+  },
+  {
+   "id": "SX-011-m04",
+   "rule": "SX-011",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "task as SYSTEM",
+   "events": [
+    {
+     "k": "p",
+     "img": "schtasks.exe",
+     "par": "explorer.exe",
+     "cmd": "schtasks.exe /create /tn Updater /tr C:\\tools\\a.exe /sc daily /ru SYSTEM"
+    }
+   ]
+  },
+  {
+   "id": "SX-011-m05",
+   "rule": "SX-011",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "task on a remote host",
+   "events": [
+    {
+     "k": "p",
+     "img": "schtasks.exe",
+     "par": "explorer.exe",
+     "cmd": "schtasks.exe /create /s srv02 /tn Updater /tr C:\\tools\\a.exe /sc once /st 10:00"
+    }
+   ]
+  },
+  {
+   "id": "SX-011-m06",
+   "rule": "SX-011",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "Register-ScheduledTask at startup",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c Register-ScheduledTask -TaskName u -Trigger (New-ScheduledTaskTrigger -AtStartup)"
+    }
+   ]
+  },
+  {
+   "id": "SX-011-m07",
+   "rule": "SX-011",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "security event 4698 with a logon trigger",
+   "events": [
+    {
+     "k": "w",
+     "eid": 4698,
+     "data": {
+      "TaskName": "\\Updater",
+      "SubjectUserName": "alice",
+      "TaskContent": "<Task><Triggers><LogonTrigger/></Triggers><Actions><Exec><Command>C:\\Program Files\\a\\a.exe</Command></Exec></Actions></Task>"
+     }
+    }
+   ]
+  },
+  {
+   "id": "SX-011-m08",
+   "rule": "SX-011",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "security event 4698 running cmd",
+   "events": [
+    {
+     "k": "w",
+     "eid": 4698,
+     "data": {
+      "TaskName": "\\u",
+      "SubjectUserName": "alice",
+      "TaskContent": "<Command>cmd.exe</Command>"
+     }
+    }
+   ]
+  },
+  {
+   "id": "SX-011-m09",
+   "rule": "SX-011",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "task running a binary from an unusual folder on a calendar trigger",
+   "events": [
+    {
+     "k": "p",
+     "img": "schtasks.exe",
+     "par": "explorer.exe",
+     "cmd": "schtasks.exe /create /tn Updater /tr C:\\tools\\a.exe /sc daily"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-011-m10",
+   "rule": "SX-011",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "task registered through the COM API",
+   "events": [
+    {
+     "k": "p",
+     "img": "task-tool.exe",
+     "par": "explorer.exe",
+     "cmd": "task-tool.exe --register"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-011-b01",
+   "rule": "SX-011",
+   "label": "benign",
+   "synthetic": true,
+   "note": "list tasks",
+   "events": [
+    {
+     "k": "p",
+     "img": "schtasks.exe",
+     "par": "explorer.exe",
+     "cmd": "schtasks.exe /query /fo LIST"
+    }
+   ]
+  },
+  {
+   "id": "SX-011-b02",
+   "rule": "SX-011",
+   "label": "benign",
+   "synthetic": true,
+   "note": "run a task",
+   "events": [
+    {
+     "k": "p",
+     "img": "schtasks.exe",
+     "par": "explorer.exe",
+     "cmd": "schtasks.exe /run /tn Backup"
+    }
+   ]
+  },
+  {
+   "id": "SX-011-b03",
+   "rule": "SX-011",
+   "label": "benign",
+   "synthetic": true,
+   "note": "delete a task",
+   "events": [
+    {
+     "k": "p",
+     "img": "schtasks.exe",
+     "par": "explorer.exe",
+     "cmd": "schtasks.exe /delete /tn Old /f"
+    }
+   ]
+  },
+  {
+   "id": "SX-011-b04",
+   "rule": "SX-011",
+   "label": "benign",
+   "synthetic": true,
+   "note": "vendor daily updater",
+   "events": [
+    {
+     "k": "p",
+     "img": "schtasks.exe",
+     "par": "explorer.exe",
+     "cmd": "schtasks.exe /create /tn VendorUpdate /tr \"C:\\Program Files\\Vendor\\upd.exe\" /sc daily"
+    }
+   ]
+  },
+  {
+   "id": "SX-011-b05",
+   "rule": "SX-011",
+   "label": "benign",
+   "synthetic": true,
+   "note": "list with PowerShell",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c Get-ScheduledTask"
+    }
+   ]
+  },
+  {
+   "id": "SX-011-b06",
+   "rule": "SX-011",
+   "label": "benign",
+   "synthetic": true,
+   "note": "4698 for a plain vendor task",
+   "events": [
+    {
+     "k": "w",
+     "eid": 4698,
+     "data": {
+      "TaskName": "\\Vendor",
+      "SubjectUserName": "alice",
+      "TaskContent": "<Command>C:\\Program Files\\Vendor\\upd.exe</Command>"
+     }
+    }
+   ]
+  }
+ ]
+}

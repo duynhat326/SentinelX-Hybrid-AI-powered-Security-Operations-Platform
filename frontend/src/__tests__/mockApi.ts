@@ -25,9 +25,9 @@ export function mockApi(routes: Record<string, Handler>): Call[] {
 
 export const me = (role: string, permissions: string[]) => ({ name: `user:${role}`, role, permissions });
 export const PERMS = {
-  viewer: ["read"], analyst: ["enrich", "investigate", "propose", "read"],
-  approver: ["approve", "enrich", "investigate", "manage_iocs", "propose", "read"],
-  admin: ["approve", "enrich", "investigate", "manage_iocs", "manage_users", "propose", "read", "read_audit"],
+  viewer: ["read"], analyst: ["enrich", "investigate", "manage_incidents", "propose", "read"],
+  approver: ["approve", "enrich", "investigate", "manage_assets", "manage_incidents", "manage_iocs", "propose", "read"],
+  admin: ["approve", "enrich", "investigate", "manage_assets", "manage_incidents", "manage_iocs", "manage_rules", "manage_users", "propose", "read", "read_audit"],
 };
 
 export const overview = { events_total: 42, last_event_at: "2026-11-15T10:00:00Z", alerts_by_severity: { high: 3, critical: 1 }, open_incidents_by_severity: { high: 2 }, pending_actions: 1, active_blocklist_entries: 0 };
@@ -43,6 +43,11 @@ export function incident(over: Record<string, unknown> = {}) {
     timeline_total: 1, intel: [], ...over,
   };
 }
+
+export const agentRun = (findings: unknown[]) => ({
+  id: "run-1", incident_id: ID, status: "ok", provider: "mock", model: "mock-1", prompt_version: "v3", input_sha256: null, duration_ms: 1,
+  dropped_claims: 0, rejected_tool_calls: [], tool_calls: [], error: null, created_at: "2026-11-15T10:06:00Z", output: { findings, triage_claims: [] },
+});
 
 export const action = (over: Record<string, unknown> = {}) => ({
   id: "act-1", incident_id: ID, type: "add_blocklist_entry", params: { ip: "203.0.113.50", reason: "brute force source" }, status: "proposed", source: "human",

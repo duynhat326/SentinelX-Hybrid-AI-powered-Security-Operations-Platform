@@ -1,0 +1,455 @@
+{
+ "rule": "SX-017",
+ "description": "Synthetic labeled cases. A regression corpus, not a real-world evaluation.",
+ "cases": [
+  {
+   "id": "SX-017-m01",
+   "rule": "SX-017",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "classic four",
+   "events": [
+    {
+     "k": "p",
+     "img": "whoami.exe",
+     "par": "explorer.exe",
+     "cmd": "whoami.exe /all",
+     "dt": 0
+    },
+    {
+     "k": "p",
+     "img": "hostname.exe",
+     "par": "explorer.exe",
+     "cmd": "hostname.exe",
+     "dt": 1
+    },
+    {
+     "k": "p",
+     "img": "ipconfig.exe",
+     "par": "explorer.exe",
+     "cmd": "ipconfig.exe /all",
+     "dt": 2
+    },
+    {
+     "k": "p",
+     "img": "systeminfo.exe",
+     "par": "explorer.exe",
+     "cmd": "systeminfo.exe",
+     "dt": 3
+    }
+   ]
+  },
+  {
+   "id": "SX-017-m02",
+   "rule": "SX-017",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "net enumeration",
+   "events": [
+    {
+     "k": "p",
+     "img": "net.exe",
+     "par": "explorer.exe",
+     "cmd": "net.exe user",
+     "dt": 0
+    },
+    {
+     "k": "p",
+     "img": "net.exe",
+     "par": "explorer.exe",
+     "cmd": "net.exe group /domain",
+     "dt": 1
+    },
+    {
+     "k": "p",
+     "img": "net.exe",
+     "par": "explorer.exe",
+     "cmd": "net.exe view",
+     "dt": 2
+    },
+    {
+     "k": "p",
+     "img": "net.exe",
+     "par": "explorer.exe",
+     "cmd": "net.exe accounts",
+     "dt": 3
+    }
+   ]
+  },
+  {
+   "id": "SX-017-m03",
+   "rule": "SX-017",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "domain discovery",
+   "events": [
+    {
+     "k": "p",
+     "img": "nltest.exe",
+     "par": "explorer.exe",
+     "cmd": "nltest.exe /dclist:lab",
+     "dt": 0
+    },
+    {
+     "k": "p",
+     "img": "whoami.exe",
+     "par": "explorer.exe",
+     "cmd": "whoami.exe",
+     "dt": 1
+    },
+    {
+     "k": "p",
+     "img": "quser.exe",
+     "par": "explorer.exe",
+     "cmd": "quser.exe",
+     "dt": 2
+    },
+    {
+     "k": "p",
+     "img": "tasklist.exe",
+     "par": "explorer.exe",
+     "cmd": "tasklist.exe /v",
+     "dt": 3
+    }
+   ]
+  },
+  {
+   "id": "SX-017-m04",
+   "rule": "SX-017",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "network discovery",
+   "events": [
+    {
+     "k": "p",
+     "img": "arp.exe",
+     "par": "explorer.exe",
+     "cmd": "arp.exe -a",
+     "dt": 0
+    },
+    {
+     "k": "p",
+     "img": "route.exe",
+     "par": "explorer.exe",
+     "cmd": "route.exe print",
+     "dt": 1
+    },
+    {
+     "k": "p",
+     "img": "netstat.exe",
+     "par": "explorer.exe",
+     "cmd": "netstat.exe -ano",
+     "dt": 2
+    },
+    {
+     "k": "p",
+     "img": "cmdkey.exe",
+     "par": "explorer.exe",
+     "cmd": "cmdkey.exe /list",
+     "dt": 3
+    }
+   ]
+  },
+  {
+   "id": "SX-017-m05",
+   "rule": "SX-017",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "one PowerShell line",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c Get-LocalUser; Get-LocalGroup; Get-ComputerInfo; Get-NetTCPConnection"
+    }
+   ]
+  },
+  {
+   "id": "SX-017-m06",
+   "rule": "SX-017",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "spread inside the window",
+   "events": [
+    {
+     "k": "p",
+     "img": "whoami.exe",
+     "par": "explorer.exe",
+     "cmd": "whoami.exe",
+     "dt": 0
+    },
+    {
+     "k": "p",
+     "img": "hostname.exe",
+     "par": "explorer.exe",
+     "cmd": "hostname.exe",
+     "dt": 90
+    },
+    {
+     "k": "p",
+     "img": "ipconfig.exe",
+     "par": "explorer.exe",
+     "cmd": "ipconfig.exe",
+     "dt": 180
+    },
+    {
+     "k": "p",
+     "img": "tasklist.exe",
+     "par": "explorer.exe",
+     "cmd": "tasklist.exe",
+     "dt": 270
+    }
+   ]
+  },
+  {
+   "id": "SX-017-m07",
+   "rule": "SX-017",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "low and slow discovery",
+   "events": [
+    {
+     "k": "p",
+     "img": "whoami.exe",
+     "par": "explorer.exe",
+     "cmd": "whoami.exe",
+     "dt": 0
+    },
+    {
+     "k": "p",
+     "img": "hostname.exe",
+     "par": "explorer.exe",
+     "cmd": "hostname.exe",
+     "dt": 400
+    },
+    {
+     "k": "p",
+     "img": "ipconfig.exe",
+     "par": "explorer.exe",
+     "cmd": "ipconfig.exe",
+     "dt": 800
+    },
+    {
+     "k": "p",
+     "img": "systeminfo.exe",
+     "par": "explorer.exe",
+     "cmd": "systeminfo.exe",
+     "dt": 1200
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-017-m08",
+   "rule": "SX-017",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "discovery through an API, no child processes",
+   "events": [
+    {
+     "k": "p",
+     "img": "recon.exe",
+     "par": "explorer.exe",
+     "cmd": "recon.exe -all",
+     "dt": 0
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-017-b01",
+   "rule": "SX-017",
+   "label": "benign",
+   "synthetic": true,
+   "note": "a single whoami",
+   "events": [
+    {
+     "k": "p",
+     "img": "whoami.exe",
+     "par": "explorer.exe",
+     "cmd": "whoami.exe",
+     "dt": 0
+    }
+   ]
+  },
+  {
+   "id": "SX-017-b02",
+   "rule": "SX-017",
+   "label": "benign",
+   "synthetic": true,
+   "note": "three distinct commands",
+   "events": [
+    {
+     "k": "p",
+     "img": "whoami.exe",
+     "par": "explorer.exe",
+     "cmd": "whoami.exe",
+     "dt": 0
+    },
+    {
+     "k": "p",
+     "img": "hostname.exe",
+     "par": "explorer.exe",
+     "cmd": "hostname.exe",
+     "dt": 1
+    },
+    {
+     "k": "p",
+     "img": "ipconfig.exe",
+     "par": "explorer.exe",
+     "cmd": "ipconfig.exe",
+     "dt": 2
+    }
+   ]
+  },
+  {
+   "id": "SX-017-b03",
+   "rule": "SX-017",
+   "label": "benign",
+   "synthetic": true,
+   "note": "the same command repeated",
+   "events": [
+    {
+     "k": "p",
+     "img": "ipconfig.exe",
+     "par": "explorer.exe",
+     "cmd": "ipconfig.exe /all",
+     "dt": 0
+    },
+    {
+     "k": "p",
+     "img": "ipconfig.exe",
+     "par": "explorer.exe",
+     "cmd": "ipconfig.exe /renew",
+     "dt": 1
+    },
+    {
+     "k": "p",
+     "img": "ipconfig.exe",
+     "par": "explorer.exe",
+     "cmd": "ipconfig.exe /flushdns",
+     "dt": 2
+    },
+    {
+     "k": "p",
+     "img": "ipconfig.exe",
+     "par": "explorer.exe",
+     "cmd": "ipconfig.exe",
+     "dt": 3
+    }
+   ]
+  },
+  {
+   "id": "SX-017-b04",
+   "rule": "SX-017",
+   "label": "benign",
+   "synthetic": true,
+   "note": "four commands over a long time",
+   "events": [
+    {
+     "k": "p",
+     "img": "whoami.exe",
+     "par": "explorer.exe",
+     "cmd": "whoami.exe",
+     "dt": 0
+    },
+    {
+     "k": "p",
+     "img": "hostname.exe",
+     "par": "explorer.exe",
+     "cmd": "hostname.exe",
+     "dt": 200
+    },
+    {
+     "k": "p",
+     "img": "ipconfig.exe",
+     "par": "explorer.exe",
+     "cmd": "ipconfig.exe",
+     "dt": 400
+    },
+    {
+     "k": "p",
+     "img": "tasklist.exe",
+     "par": "explorer.exe",
+     "cmd": "tasklist.exe",
+     "dt": 600
+    }
+   ]
+  },
+  {
+   "id": "SX-017-b05",
+   "rule": "SX-017",
+   "label": "benign",
+   "synthetic": true,
+   "note": "account changes are not discovery",
+   "events": [
+    {
+     "k": "p",
+     "img": "net.exe",
+     "par": "explorer.exe",
+     "cmd": "net.exe user bob /delete",
+     "dt": 0
+    },
+    {
+     "k": "p",
+     "img": "net.exe",
+     "par": "explorer.exe",
+     "cmd": "net.exe group ops x /add",
+     "dt": 1
+    },
+    {
+     "k": "p",
+     "img": "net.exe",
+     "par": "explorer.exe",
+     "cmd": "net.exe use",
+     "dt": 2
+    },
+    {
+     "k": "p",
+     "img": "net.exe",
+     "par": "explorer.exe",
+     "cmd": "net.exe start",
+     "dt": 3
+    }
+   ]
+  },
+  {
+   "id": "SX-017-b06",
+   "rule": "SX-017",
+   "label": "benign",
+   "synthetic": true,
+   "note": "four commands from four users",
+   "events": [
+    {
+     "k": "p",
+     "img": "whoami.exe",
+     "par": "explorer.exe",
+     "cmd": "whoami.exe",
+     "user": "LAB\\u0"
+    },
+    {
+     "k": "p",
+     "img": "hostname.exe",
+     "par": "explorer.exe",
+     "cmd": "hostname.exe",
+     "user": "LAB\\u1"
+    },
+    {
+     "k": "p",
+     "img": "ipconfig.exe",
+     "par": "explorer.exe",
+     "cmd": "ipconfig.exe",
+     "user": "LAB\\u2"
+    },
+    {
+     "k": "p",
+     "img": "tasklist.exe",
+     "par": "explorer.exe",
+     "cmd": "tasklist.exe",
+     "user": "LAB\\u3"
+    }
+   ]
+  }
+ ]
+}

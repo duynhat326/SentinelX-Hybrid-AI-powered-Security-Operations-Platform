@@ -1,0 +1,258 @@
+{
+ "rule": "SX-018",
+ "description": "Synthetic labeled cases. A regression corpus, not a real-world evaluation.",
+ "cases": [
+  {
+   "id": "SX-018-m01",
+   "rule": "SX-018",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "plain traversal",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/download?file=../../../../etc/passwd"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-m02",
+   "rule": "SX-018",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "url encoded",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/view?p=%2e%2e%2f%2e%2e%2fsecret"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-m03",
+   "rule": "SX-018",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "double encoded",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/view?p=%252e%252e%252f%252e%252e%252fsecret"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-m04",
+   "rule": "SX-018",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "overlong utf-8",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/img/%c0%ae%c0%ae/%c0%ae%c0%ae/x"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-m05",
+   "rule": "SX-018",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "dot-dot-slash bypass",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/get?f=....//....//config"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-m06",
+   "rule": "SX-018",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "absolute path parameter",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/get?f=/etc/passwd"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-m07",
+   "rule": "SX-018",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "php filter wrapper",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/index.php?page=php://filter/convert.base64-encode/resource=index"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-m08",
+   "rule": "SX-018",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "tomcat matrix parameter",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/app/..;/..;/manager/html"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-m09",
+   "rule": "SX-018",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "backslashes",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/get?f=..%5c..%5cwindows%5cwin.ini"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-m10",
+   "rule": "SX-018",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "proc environ in POST",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/x?f=../proc/self/environ",
+     "method": "POST",
+     "status": 404
+    }
+   ]
+  },
+  {
+   "id": "SX-018-g01",
+   "rule": "SX-018",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "single level traversal to an ordinary file",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/get?f=../config.yml"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-018-g02",
+   "rule": "SX-018",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "payload in the request body",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/upload",
+     "method": "POST"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-018-b01",
+   "rule": "SX-018",
+   "label": "benign",
+   "synthetic": true,
+   "note": "static asset",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/static/app.js"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-b02",
+   "rule": "SX-018",
+   "label": "benign",
+   "synthetic": true,
+   "note": "single relative parameter",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/go?next=../home"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-b03",
+   "rule": "SX-018",
+   "label": "benign",
+   "synthetic": true,
+   "note": "documentation page",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/wiki/etc/passwd-explained"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-b04",
+   "rule": "SX-018",
+   "label": "benign",
+   "synthetic": true,
+   "note": "dots in file name",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/files/report..final.pdf"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-b05",
+   "rule": "SX-018",
+   "label": "benign",
+   "synthetic": true,
+   "note": "encoded url parameter",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/login?next=%2Fdashboard%2Fhome"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-b06",
+   "rule": "SX-018",
+   "label": "benign",
+   "synthetic": true,
+   "note": "version range",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/api/compare?range=v1.0...v2.0"
+    }
+   ]
+  },
+  {
+   "id": "SX-018-b07",
+   "rule": "SX-018",
+   "label": "benign",
+   "synthetic": true,
+   "note": "data url image",
+   "events": [
+    {
+     "k": "wa",
+     "path": "/render?src=data://image/png"
+    }
+   ]
+  }
+ ]
+}

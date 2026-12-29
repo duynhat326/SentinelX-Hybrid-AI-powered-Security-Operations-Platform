@@ -86,7 +86,7 @@ def _get_events(db: Session, detail: IncidentDetail, a: GetEventsArgs) -> Rows:
     end = max(_utc(x.last_event_at) for x in detail.alerts) + w
     q = (select(SecurityEvent).where(SecurityEvent.host == a.host, SecurityEvent.timestamp >= start, SecurityEvent.timestamp <= end)
          .order_by(SecurityEvent.timestamp, SecurityEvent.id).limit(MAX_EVENT_ROWS))
-    return [{"event_id": str(e.id), "timestamp": _iso(e.timestamp), "source": e.source, "category": e.category, "action": e.action,
+    return [{"event_id": str(e.id), "timestamp": _iso(e.timestamp), "host": e.host, "source": e.source, "category": e.category, "action": e.action,
              "user": e.user, "src_ip": e.src_ip, "dst_ip": e.dst_ip, "process_name": e.process_name,
              "command_line": e.command_line, "registry_key": e.registry_key} for e in db.scalars(q)]
 

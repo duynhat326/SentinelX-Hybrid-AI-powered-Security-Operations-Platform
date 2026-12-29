@@ -19,6 +19,9 @@ A wrong or expired bearer token is a 401 and **never falls back** to the API key
 | `enrich` (look up indicators; external lookups also need confirmation) | | yes | yes | yes | |
 | `propose` (propose or suggest response actions) | | yes | yes | yes | |
 | `manage_iocs` (write the local IOC table) | | | yes | yes | |
+| `manage_incidents` (close and reopen incidents) | | yes | yes | yes | |
+| `manage_assets` (set asset criticality) | | | yes | yes | |
+| `manage_rules` (enable or disable detection rules) | | | | yes | |
 | `approve` (approve, reject, roll back response actions) | | | yes | yes | |
 | `manage_users`, `read_audit` | | | | yes | |
 
@@ -41,7 +44,7 @@ docker compose exec backend .venv/bin/python -m app.manage create-user alice adm
 People sign in through the dashboard with the same bearer tokens; the page hides controls by permission (from `/api/v1/auth/me`) but the server decides. The token is kept in `sessionStorage`; see [dashboard.md](dashboard.md) for that trade-off and for the proxy headers.
 
 ## Audit log
-`audit_logs` records who did what, to what, with which outcome (`ok` or `denied`), from which IP: logins and failed logins, logouts, user creation and changes, **every refusal of an identified caller** (`authz.denied`, with the permission that was missing), each AI investigation run, IOC creation and deletion, and every response proposal, approval, execution, rejection and rollback (and each refusal), and **every external threat-intelligence lookup** (caller, provider, indicator, outcome; never the key). Details are redacted and capped. Admins read it at `GET /api/v1/audit-logs` (filters `action`, `actor`, `outcome`). The application has no route or code path that updates or deletes a row. An action and its audit row commit in the same transaction; a refusal commits its audit row before answering 403.
+`audit_logs` records who did what, to what, with which outcome (`ok` or `denied`), from which IP: logins and failed logins, logouts, user creation and changes, **every refusal of an identified caller** (`authz.denied`, with the permission that was missing), each AI investigation run, IOC creation and deletion, incident close and reopen, asset criticality and rule enable/disable changes, and every response proposal, approval, execution, rejection and rollback (and each refusal), and **every external threat-intelligence lookup** (caller, provider, indicator, outcome; never the key). Details are redacted and capped. Admins read it at `GET /api/v1/audit-logs` (filters `action`, `actor`, `outcome`). The application has no route or code path that updates or deletes a row. An action and its audit row commit in the same transaction; a refusal commits its audit row before answering 403.
 
 ## Ollama (lab LLM server)
 Ollama has no authentication. Never publish its port or bind it to a LAN address: the Compose service has no `ports:` and is reachable only on the Compose network. The backend rejects public IP literals as `SENTINELX_LLM_OLLAMA_URL`. Prompts contain redacted log data and stay on the lab host. A model pull is a download from a third party: pin the model by digest and record it in [ai-investigation.md](ai-investigation.md). Abuse of the endpoint is bounded by the `llm` rate limit, `SENTINELX_LLM_TIMEOUT_SECONDS` and the container's `mem_limit`.

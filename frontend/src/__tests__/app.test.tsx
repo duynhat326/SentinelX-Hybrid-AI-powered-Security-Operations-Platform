@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { setToken } from "../api";
 import App from "../App";
-import { ID, PERMS, action, incident, me, mockApi, overview, session, status } from "./mockApi";
+import { ID, PERMS, action, agentRun, incident, me, mockApi, overview, session, status } from "./mockApi";
 
 const open = (hash: string) => { window.location.hash = hash; };
 const incidentRoutes = (acts: unknown[] = [action()], inc = incident()) => ({
@@ -99,6 +99,62 @@ describe("incident page: what each role is offered", () => {
     expect(screen.queryByRole("button", { name: /Run AI investigation/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Look up this incident/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Approve/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Close incident/ })).toBeNull();
+  });
+
+  it("lets an analyst close an incident and then offers to reopen it", async () => {
+    let current = "open";
+    const calls = session("analyst", {
+      ...incidentRoutes(),
+      [`GET /api/v1/incidents/${ID}`]: () => incident({ status: current }),
+      [`POST /api/v1/incidents/${ID}/close`]: () => { current = "closed"; return incident({ status: current }); },
+    });
+    open(`#/incidents/${ID}`);
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Close incident" }));
+    expect(await screen.findByRole("button", { name: "Reopen incident" })).toBeInTheDocument();
+    expect(calls.filter((c) => c.method === "POST").map((c) => c.path)).toEqual([`/api/v1/incidents/${ID}/close`]);
+  });
+
+  it("starts an investigation in the background, polls until it finishes and shows the busy message", async () => {
+    let started = false;
+    let polls = 0;
+    const running = { ...agentRun([]), status: "running", duration_ms: null, output: null };
+    const calls = session("analyst", {
+      ...incidentRoutes(),
+      [`GET /api/v1/incidents/${ID}/agent-runs`]: () => !started ? [] : ++polls < 2 ? [running] : [agentRun([{ text: "Finished claim.", cites: ["e1"] }])],
+      [`POST /api/v1/incidents/${ID}/investigate`]: () => {
+        if (started) return status(409, { detail: "an investigation is already running" });
+        started = true;
+        return status(202, running);
+      },
+    });
+    open(`#/incidents/${ID}`);
+    const user = userEvent.setup();
+    render(<App />);
+    const button = await screen.findByRole("button", { name: /Run AI investigation/ });
+    await user.click(button);
+    expect(await screen.findByText(/An investigation is running/)).toBeInTheDocument();
+    expect(screen.getByText("running")).toBeInTheDocument();
+    await user.click(button);
+    expect(await screen.findByText("an investigation is already running")).toBeInTheDocument();
+    expect(await screen.findByText("Finished claim.", {}, { timeout: 6000 })).toBeInTheDocument();
+    expect(screen.queryByText(/An investigation is running/)).toBeNull();
+    expect(calls.find((c) => c.method === "POST")?.path).toBe(`/api/v1/incidents/${ID}/investigate?wait=false`);
+  }, 10000);
+
+  it("says in text which named things a claim's cited evidence does not contain, without rendering them as markup", async () => {
+    const run = agentRun([
+      { text: "Failures from the source.", cites: ["e1"], unsupported: [] },
+      { text: "It reached a second host.", cites: ["e1"], unsupported: ["198.51.100.9", "<img src=x>"] },
+    ]);
+    session("viewer", { ...incidentRoutes(), [`GET /api/v1/incidents/${ID}/agent-runs`]: [run] });
+    open(`#/incidents/${ID}`);
+    const { container } = render(<App />);
+    expect(await screen.findByText("Not found in cited evidence: 198.51.100.9, <img src=x>")).toBeInTheDocument();
+    expect(screen.getAllByText(/Not found in cited evidence/)).toHaveLength(1);
+    expect(container.querySelector("img[src='x']")).toBeNull();
   });
 
   it("lets an analyst propose, investigate and look up, but not approve", async () => {

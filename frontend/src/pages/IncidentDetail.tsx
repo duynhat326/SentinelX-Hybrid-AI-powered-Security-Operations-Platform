@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActionRow, ProposePanel } from "../ActionsPanel";
 import { api, confirmationRequest } from "../api";
 import { useAuth } from "../auth";
 import { useAction, useApi } from "../hooks";
 import { href } from "../router";
-import type { AgentRun, EnrichOut } from "../types";
+import type { EnrichOut } from "../types";
 import { Card, Empty, Err, fmt, Loading, Page, Risk, Sev, Status, shortId } from "../ui";
 
 function Enrich({ id, onDone }: { id: string; onDone: () => void }) {
@@ -29,34 +29,62 @@ function Enrich({ id, onDone }: { id: string; onDone: () => void }) {
   );
 }
 
-function Runs({ runs, onChange, id }: { runs: AgentRun[]; onChange: () => void; id: string }) {
+const POLL_MS = 3000;
+
+function Runs({ id }: { id: string }) {
   const { can } = useAuth();
   const act = useAction();
+  const { data, error, loading, reload } = useApi(() => api.runsFor(id), [id]);
+  const runs = data ?? [];
+  const [running, setRunning] = useState(false);
+  useEffect(() => { if (data) setRunning(data.some((r) => r.status === "running")); }, [data]);
+  useEffect(() => {
+    if (!running || loading) return;
+    const t = setTimeout(reload, POLL_MS);
+    return () => clearTimeout(t);
+  }, [running, loading, reload]);
   return (
     <div>
-      {can("investigate") && <button disabled={act.pending} onClick={() => act.run(() => api.investigate(id), onChange)}>Run AI investigation</button>}
+      {can("investigate") && <button disabled={act.pending} onClick={() => act.run(() => api.investigate(id), reload)}>Run AI investigation</button>}
       <Err msg={act.error} />
-      {runs.length === 0 && <Empty>No investigations yet. AI is off unless the server enables it.</Empty>}
+      <Err msg={error} />
+      {running && <p role="status">An investigation is running. This list updates by itself.</p>}
+      {data?.length === 0 && <Empty>No investigations yet. AI is off unless the server enables it.</Empty>}
       {runs.map((r) => (
         <details key={r.id} className="run">
           <summary>{fmt(r.created_at)} · {r.provider}/{r.model} · <Status s={r.status} />{r.output?.confidence && ` · confidence ${r.output.confidence}`}</summary>
           {r.error && <p className="error">{r.error}</p>}
           {[...(r.output?.findings ?? []), ...(r.output?.triage_claims ?? [])].map((c, i) => (
-            <p key={i}>{c.text} <span className="muted">[{c.cites.map(shortId).join(", ")}]</span></p>
+            <p key={i}>
+              {c.text} <span className="muted">[{c.cites.map(shortId).join(", ")}]</span>
+              {!!c.unsupported?.length && <><br /><strong>Not found in cited evidence: {c.unsupported.join(", ")}</strong></>}
+            </p>
           ))}
           {r.output?.uncertainties?.map((u, i) => <p key={i} className="muted">Uncertain: {u}</p>)}
           {r.output?.next_steps?.map((n, i) => <p key={i}>Suggested: {n}</p>)}
-          <p className="muted">Advisory only. {r.dropped_claims} claim(s) dropped for missing evidence; {r.rejected_tool_calls.length} tool request(s) refused.</p>
+          {r.status !== "running" && <p className="muted">Advisory only. {r.dropped_claims} claim(s) dropped for missing evidence; {r.rejected_tool_calls.length} tool request(s) refused.</p>}
         </details>
       ))}
     </div>
   );
 }
 
+function CloseReopen({ id, status, onDone }: { id: string; status: string; onDone: () => void }) {
+  const act = useAction();
+  const action = status === "open" ? "close" : "reopen";
+  return (
+    <>
+      <button className="secondary" disabled={act.pending} onClick={() => act.run(() => api.setIncidentStatus(id, action), onDone)}>
+        {action === "close" ? "Close incident" : "Reopen incident"}
+      </button>
+      <Err msg={act.error} />
+    </>
+  );
+}
+
 export default function IncidentDetail({ id }: { id: string }) {
   const { can } = useAuth();
   const inc = useApi(() => api.incident(id), [id]);
-  const runs = useApi(() => api.runsFor(id), [id]);
   const acts = useApi(() => api.actions({ incident_id: id }), [id]);
   const d = inc.data;
   return (
@@ -65,7 +93,9 @@ export default function IncidentDetail({ id }: { id: string }) {
       {inc.loading && !d && <Loading />}
       {d && (
         <>
-          <div className="row"><Sev s={d.severity} /><Status s={d.status} /><Risk n={d.risk_score} /><span className="muted">{fmt(d.first_seen)} → {fmt(d.last_seen)}</span></div>
+          <div className="row"><Sev s={d.severity} /><Status s={d.status} /><Risk n={d.risk_score} /><span className="muted">{fmt(d.first_seen)} → {fmt(d.last_seen)}</span>
+            {can("manage_incidents") && <CloseReopen id={id} status={d.status} onDone={inc.reload} />}
+          </div>
           <div className="grid2">
             <Card title="How the risk score is made" id="rb">
               <table>
@@ -106,7 +136,7 @@ export default function IncidentDetail({ id }: { id: string }) {
               </li>
             ))}</ol>
           </Card>
-          <Card title="AI investigation" id="ai"><Runs runs={runs.data ?? []} onChange={runs.reload} id={id} /></Card>
+          <Card title="AI investigation" id="ai"><Runs id={id} /></Card>
           <Card title="Response actions" id="ra">
             <Err msg={acts.error} />
             {acts.data?.length === 0 && <Empty>No actions proposed.</Empty>}

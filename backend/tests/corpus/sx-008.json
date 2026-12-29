@@ -812,6 +812,112 @@
      "dt": 5
     }
    ]
+  },
+  {
+   "id": "SX-008-m90",
+   "rule": "SX-008",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "Windows failures then success",
+   "events": [
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 0
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 1
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 2
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 3
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 4
+    },
+    {
+     "k": "w",
+     "eid": 4624,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 10
+    }
+   ]
+  },
+  {
+   "id": "SX-008-b90",
+   "rule": "SX-008",
+   "label": "benign",
+   "synthetic": true,
+   "note": "Windows success after one failure",
+   "events": [
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 0
+    },
+    {
+     "k": "w",
+     "eid": 4624,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 10
+    }
+   ]
   }
  ]
 }

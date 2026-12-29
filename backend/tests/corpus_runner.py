@@ -28,6 +28,15 @@ def payload(ev: dict, i: int, host: str) -> dict:
         what = "Failed password for invalid user" if k == "f" else "Accepted password for"
         line = f"{ts:%Y-%m-%dT%H:%M:%S}+00:00 {host} sshd[1]: {what} {ev['u']} from {ev['ip']} port {40000 + i} ssh2"
         return {"source": "linux_auth", "payload": line}
+    if k == "x":
+        return {"source": "linux_auditd", "payload": auditd(ts, host, i, ev["argv"], ev.get("exe"), ev.get("user", "alice"))}
+    if k == "wa":
+        line = (f'{host} {ev.get("ip", "203.0.113.9")} - - [{ts:%d/%b/%Y:%H:%M:%S} +0000] '
+                f'"{ev.get("method", "GET")} {ev["path"]} HTTP/1.1" {ev.get("status", 200)} {100 + i} "-" "curl/8"')
+        return {"source": "web_access", "payload": line}
+    if k == "w":
+        fields = {"EventID": ev["eid"], "TimeCreated": ts.isoformat(), "Computer": host, **ev.get("data", {})}
+        return {"source": "windows_security", "payload": json.dumps(fields)}
     rec = {"UtcTime": f"{ts:%Y-%m-%d %H:%M:%S}.000", "Computer": host, "User": ev.get("user", "LAB\\alice"), "Image": _path(ev["img"])}
     if k == "p":
         rec |= {"EventID": 1, "ParentImage": _path(ev["par"]), "CommandLine": ev["cmd"]}
@@ -43,6 +52,22 @@ def payload(ev: dict, i: int, host: str) -> dict:
     else:
         raise ValueError(f"unknown event kind {k!r}")
     return {"source": "sysmon", "payload": json.dumps(rec)}
+
+
+def _arg(value: str) -> str:
+    plain = value and all(32 < ord(c) < 127 and c != '"' for c in value)
+    return f'"{value}"' if plain else value.encode().hex().upper()
+
+
+def auditd(ts: datetime, host: str, i: int, argv: list[str], exe: str | None = None, user: str = "alice") -> str:
+    exe = exe or (argv[0] if argv[0].startswith("/") else f"/usr/bin/{argv[0]}")
+    head = f"node={host} type={{}} msg=audit({int(ts.timestamp())}.{i % 1000:03d}:{1000 + i}):"
+    args = " ".join(f"a{n}={_arg(a)}" for n, a in enumerate(argv))
+    return "\n".join([
+        f'{head.format("SYSCALL")} arch=c000003e syscall=59 success=yes ppid=100 pid={200 + i} uid=1000 exe="{exe}" UID="{user}"',
+        f'{head.format("EXECVE")} argc={len(argv)} {args}',
+        f'{head.format("CWD")} cwd="/srv"',
+    ])
 
 
 def run_case(client, case: dict, host: str | None = None) -> set[str]:

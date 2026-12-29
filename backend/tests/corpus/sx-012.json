@@ -1,0 +1,278 @@
+{
+ "rule": "SX-012",
+ "description": "Synthetic labeled cases. A regression corpus, not a real-world evaluation.",
+ "cases": [
+  {
+   "id": "SX-012-m01",
+   "rule": "SX-012",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "real-time monitoring off",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c Set-MpPreference -DisableRealtimeMonitoring $true"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-m02",
+   "rule": "SX-012",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "path exclusion added",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c Add-MpPreference -ExclusionPath C:\\Users\\Public"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-m03",
+   "rule": "SX-012",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "service stopped with sc",
+   "events": [
+    {
+     "k": "p",
+     "img": "sc.exe",
+     "par": "explorer.exe",
+     "cmd": "sc.exe stop WinDefend"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-m04",
+   "rule": "SX-012",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "service disabled with PowerShell",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c Set-Service -Name WinDefend -StartupType Disabled"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-m05",
+   "rule": "SX-012",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "policy value set with reg",
+   "events": [
+    {
+     "k": "p",
+     "img": "reg.exe",
+     "par": "explorer.exe",
+     "cmd": "reg.exe add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\" /v DisableAntiSpyware /t REG_DWORD /d 1 /f"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-m06",
+   "rule": "SX-012",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "signatures removed",
+   "events": [
+    {
+     "k": "p",
+     "img": "MpCmdRun.exe",
+     "par": "explorer.exe",
+     "cmd": "MpCmdRun.exe -RemoveDefinitions -All"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-m07",
+   "rule": "SX-012",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "registry disable value",
+   "events": [
+    {
+     "k": "r",
+     "img": "reg.exe",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection\\DisableRealtimeMonitoring",
+     "val": "DWORD (0x00000001)"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-m08",
+   "rule": "SX-012",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "registry exclusion value",
+   "events": [
+    {
+     "k": "r",
+     "img": "reg.exe",
+     "key": "HKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Exclusions\\Paths\\C:\\Temp",
+     "val": "DWORD (0x00000000)"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-m09",
+   "rule": "SX-012",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "abbreviated parameter name",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c Set-MpPreference -drtm $true"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-012-m10",
+   "rule": "SX-012",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "third-party tool that kills the engine process",
+   "events": [
+    {
+     "k": "p",
+     "img": "taskkill.exe",
+     "par": "explorer.exe",
+     "cmd": "taskkill.exe /f /im MsMpEng.exe"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-012-b01",
+   "rule": "SX-012",
+   "label": "benign",
+   "synthetic": true,
+   "note": "status query",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c Get-MpPreference"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-b02",
+   "rule": "SX-012",
+   "label": "benign",
+   "synthetic": true,
+   "note": "protection switched back on",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c Set-MpPreference -DisableRealtimeMonitoring $false"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-b03",
+   "rule": "SX-012",
+   "label": "benign",
+   "synthetic": true,
+   "note": "signature update",
+   "events": [
+    {
+     "k": "p",
+     "img": "MpCmdRun.exe",
+     "par": "explorer.exe",
+     "cmd": "MpCmdRun.exe -SignatureUpdate"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-b04",
+   "rule": "SX-012",
+   "label": "benign",
+   "synthetic": true,
+   "note": "service query",
+   "events": [
+    {
+     "k": "p",
+     "img": "sc.exe",
+     "par": "explorer.exe",
+     "cmd": "sc.exe query WinDefend"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-b05",
+   "rule": "SX-012",
+   "label": "benign",
+   "synthetic": true,
+   "note": "service set to automatic",
+   "events": [
+    {
+     "k": "p",
+     "img": "sc.exe",
+     "par": "explorer.exe",
+     "cmd": "sc.exe config WinDefend start= auto"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-b06",
+   "rule": "SX-012",
+   "label": "benign",
+   "synthetic": true,
+   "note": "registry disable value set to zero",
+   "events": [
+    {
+     "k": "r",
+     "img": "reg.exe",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection\\DisableRealtimeMonitoring",
+     "val": "DWORD (0x00000000)"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-b07",
+   "rule": "SX-012",
+   "label": "benign",
+   "synthetic": true,
+   "note": "Defender writes its own exclusion",
+   "events": [
+    {
+     "k": "r",
+     "img": "MsMpEng.exe",
+     "key": "HKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Exclusions\\Paths\\C:\\Temp",
+     "val": "DWORD (0x00000000)"
+    }
+   ]
+  },
+  {
+   "id": "SX-012-b08",
+   "rule": "SX-012",
+   "label": "benign",
+   "synthetic": true,
+   "note": "stopping an unrelated service",
+   "events": [
+    {
+     "k": "p",
+     "img": "net.exe",
+     "par": "explorer.exe",
+     "cmd": "net.exe stop spooler"
+    }
+   ]
+  }
+ ]
+}

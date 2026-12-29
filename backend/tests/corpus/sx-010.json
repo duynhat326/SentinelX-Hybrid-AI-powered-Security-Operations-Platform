@@ -1,0 +1,263 @@
+{
+ "rule": "SX-010",
+ "description": "Synthetic labeled cases. A regression corpus, not a real-world evaluation.",
+ "cases": [
+  {
+   "id": "SX-010-m01",
+   "rule": "SX-010",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "services.exe starts cmd",
+   "events": [
+    {
+     "k": "p",
+     "img": "cmd.exe",
+     "par": "services.exe",
+     "cmd": "cmd.exe /Q /c echo whoami"
+    }
+   ]
+  },
+  {
+   "id": "SX-010-m02",
+   "rule": "SX-010",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "services.exe starts encoded PowerShell",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "services.exe",
+     "cmd": "powershell.exe -enc SQBFAFgA"
+    }
+   ]
+  },
+  {
+   "id": "SX-010-m03",
+   "rule": "SX-010",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "sc create with a command binPath",
+   "events": [
+    {
+     "k": "p",
+     "img": "sc.exe",
+     "par": "explorer.exe",
+     "cmd": "sc.exe create upd binPath= \"cmd.exe /c C:\\Temp\\a.bat\" start= auto"
+    }
+   ]
+  },
+  {
+   "id": "SX-010-m04",
+   "rule": "SX-010",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "remote service creation",
+   "events": [
+    {
+     "k": "p",
+     "img": "sc.exe",
+     "par": "explorer.exe",
+     "cmd": "sc.exe \\\\srv02 create upd binPath= C:\\Windows\\upd.exe"
+    }
+   ]
+  },
+  {
+   "id": "SX-010-m05",
+   "rule": "SX-010",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "New-Service running PowerShell",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c New-Service -Name u -BinaryPathName \"powershell.exe -File C:\\a.ps1\""
+    }
+   ]
+  },
+  {
+   "id": "SX-010-m06",
+   "rule": "SX-010",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "ImagePath registry value runs a shell",
+   "events": [
+    {
+     "k": "r",
+     "img": "services.exe",
+     "key": "HKLM\\System\\CurrentControlSet\\Services\\BTOBTO\\ImagePath",
+     "val": "%COMSPEC% /Q /c echo dir"
+    }
+   ]
+  },
+  {
+   "id": "SX-010-m07",
+   "rule": "SX-010",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "renamed sc with a script binPath",
+   "events": [
+    {
+     "k": "p",
+     "img": "C:\\Temp\\s.exe",
+     "par": "explorer.exe",
+     "cmd": "C:\\Temp\\s.exe create u binpath= C:\\Temp\\run.vbs"
+    }
+   ]
+  },
+  {
+   "id": "SX-010-m08",
+   "rule": "SX-010",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "PSEXESVC starts cmd",
+   "events": [
+    {
+     "k": "p",
+     "img": "cmd.exe",
+     "par": "C:\\Windows\\PSEXESVC.exe",
+     "cmd": "cmd.exe /c ipconfig"
+    }
+   ]
+  },
+  {
+   "id": "SX-010-m09",
+   "rule": "SX-010",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "service running a renamed payload",
+   "events": [
+    {
+     "k": "p",
+     "img": "sc.exe",
+     "par": "explorer.exe",
+     "cmd": "sc.exe create u binPath= C:\\Users\\Public\\u.exe"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-010-m10",
+   "rule": "SX-010",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "service changed through the API by a custom tool",
+   "events": [
+    {
+     "k": "p",
+     "img": "svc-tool.exe",
+     "par": "explorer.exe",
+     "cmd": "svc-tool.exe --install u"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-010-b01",
+   "rule": "SX-010",
+   "label": "benign",
+   "synthetic": true,
+   "note": "services.exe starts a service host",
+   "events": [
+    {
+     "k": "p",
+     "img": "svchost.exe",
+     "par": "services.exe",
+     "cmd": "svchost.exe -k netsvcs"
+    }
+   ]
+  },
+  {
+   "id": "SX-010-b02",
+   "rule": "SX-010",
+   "label": "benign",
+   "synthetic": true,
+   "note": "ordinary service install",
+   "events": [
+    {
+     "k": "p",
+     "img": "sc.exe",
+     "par": "explorer.exe",
+     "cmd": "sc.exe create Agent binPath= \"C:\\Program Files\\Agent\\agent.exe\" start= auto"
+    }
+   ]
+  },
+  {
+   "id": "SX-010-b03",
+   "rule": "SX-010",
+   "label": "benign",
+   "synthetic": true,
+   "note": "querying a service",
+   "events": [
+    {
+     "k": "p",
+     "img": "sc.exe",
+     "par": "cmd.exe",
+     "cmd": "sc.exe query spooler"
+    }
+   ]
+  },
+  {
+   "id": "SX-010-b04",
+   "rule": "SX-010",
+   "label": "benign",
+   "synthetic": true,
+   "note": "interactive cmd",
+   "events": [
+    {
+     "k": "p",
+     "img": "cmd.exe",
+     "par": "explorer.exe",
+     "cmd": "cmd.exe /c dir"
+    }
+   ]
+  },
+  {
+   "id": "SX-010-b05",
+   "rule": "SX-010",
+   "label": "benign",
+   "synthetic": true,
+   "note": "driver ImagePath",
+   "events": [
+    {
+     "k": "r",
+     "img": "services.exe",
+     "key": "HKLM\\System\\CurrentControlSet\\Services\\disk\\ImagePath",
+     "val": "System32\\drivers\\disk.sys"
+    }
+   ]
+  },
+  {
+   "id": "SX-010-b06",
+   "rule": "SX-010",
+   "label": "benign",
+   "synthetic": true,
+   "note": "remote service query",
+   "events": [
+    {
+     "k": "p",
+     "img": "sc.exe",
+     "par": "explorer.exe",
+     "cmd": "sc.exe \\\\srv02 query spooler"
+    }
+   ]
+  },
+  {
+   "id": "SX-010-b07",
+   "rule": "SX-010",
+   "label": "benign",
+   "synthetic": true,
+   "note": "search for the text",
+   "events": [
+    {
+     "k": "p",
+     "img": "findstr.exe",
+     "par": "explorer.exe",
+     "cmd": "findstr.exe /i \"binpath= cmd.exe\" notes.txt"
+    }
+   ]
+  }
+ ]
+}

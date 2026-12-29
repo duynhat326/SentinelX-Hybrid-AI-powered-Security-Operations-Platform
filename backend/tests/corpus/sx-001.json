@@ -516,6 +516,198 @@
      "dt": 0
     }
    ]
+  },
+  {
+   "id": "SX-001-m90",
+   "rule": "SX-001",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "five failed Windows logons",
+   "events": [
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 0
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 1
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 2
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 3
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 4
+    }
+   ]
+  },
+  {
+   "id": "SX-001-b90",
+   "rule": "SX-001",
+   "label": "benign",
+   "synthetic": true,
+   "note": "four failed Windows logons",
+   "events": [
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 0
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 1
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 2
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "203.0.113.60",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 3
+    }
+   ]
+  },
+  {
+   "id": "SX-001-b91",
+   "rule": "SX-001",
+   "label": "benign",
+   "synthetic": true,
+   "note": "local failures without an address",
+   "events": [
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "a",
+      "IpAddress": "-",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 0
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "a",
+      "IpAddress": "-",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 1
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "a",
+      "IpAddress": "-",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 2
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "a",
+      "IpAddress": "-",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 3
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "a",
+      "IpAddress": "-",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 4
+    },
+    {
+     "k": "w",
+     "eid": 4625,
+     "data": {
+      "TargetUserName": "a",
+      "IpAddress": "-",
+      "IpPort": "50000",
+      "LogonType": "3"
+     },
+     "dt": 5
+    }
+   ]
   }
  ]
 }

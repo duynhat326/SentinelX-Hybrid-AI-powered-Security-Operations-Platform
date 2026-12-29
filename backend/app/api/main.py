@@ -3,15 +3,17 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.api.agents import fail_interrupted_runs
 from app.api.agents import router as agents_router
-from app.api.auth import require
+from app.api.audit import audit
+from app.api.auth import Principal, require
 from app.api.incidents import router as incidents_router
 from app.api.intel import router as intel_router
 from app.api.overview import router as overview_router
@@ -19,8 +21,8 @@ from app.api.ratelimit import rate_limit
 from app.api.response import router as response_router
 from app.api.users import router as users_router
 from app.core.config import Settings, get_settings
-from app.correlation.engine import backfill
-from app.database.models import Alert, DetectionRule
+from app.correlation.engine import backfill, set_criticality
+from app.database.models import Alert, Asset, DetectionRule
 from app.database.session import get_db, get_factory
 from app.detection.engine import sync_rules
 from app.ingestion.service import ingest
@@ -39,6 +41,7 @@ class SecureHeaders(BaseHTTPMiddleware):
 async def lifespan(_: FastAPI):
     get_settings()  # fail fast on bad config
     with get_factory()() as db:  # schema comes from `alembic upgrade head`, run before the app starts
+        fail_interrupted_runs(db)
         sync_rules(db)
         backfill(db, get_settings())  # alerts that predate incidents
     yield
@@ -60,7 +63,7 @@ app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET",
 
 
 class EventIn(BaseModel):
-    source: Literal["linux_auth", "sysmon", "wazuh"]
+    source: Literal["linux_auth", "sysmon", "wazuh", "windows_security", "linux_auditd", "web_access"]
     payload: str = Field(min_length=1, max_length=16384)
 
 
@@ -126,3 +129,46 @@ class RuleOut(BaseModel):
 @app.get("/api/v1/rules", response_model=list[RuleOut], dependencies=[Depends(require("read"))])
 def list_rules(db: Session = Depends(get_db)) -> list[DetectionRule]:
     return list(db.scalars(select(DetectionRule).order_by(DetectionRule.id)))
+
+
+class RulePatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: StrictBool
+
+
+@app.patch("/api/v1/rules/{rule_id}", response_model=RuleOut)
+def set_rule(rule_id: str, body: RulePatch, request: Request, who: Principal = Depends(require("manage_rules")),
+             db: Session = Depends(get_db)) -> DetectionRule:
+    rule = db.get(DetectionRule, rule_id)
+    if rule is None:
+        raise HTTPException(404, "rule not found")
+    audit(db, who, "rule.set_enabled", target_type="rule", target_id=rule.id,
+          detail={"from": rule.enabled, "to": body.enabled}, request=request)
+    rule.enabled = body.enabled
+    db.commit()
+    return rule
+
+
+class AssetPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    criticality: StrictInt = Field(ge=1, le=5)
+
+
+class AssetOut(BaseModel):
+    hostname: str
+    criticality: int
+    incidents_rescored: int
+
+
+@app.patch("/api/v1/assets/{hostname:path}", response_model=AssetOut)
+def set_asset(hostname: str, body: AssetPatch, request: Request, who: Principal = Depends(require("manage_assets")),
+              db: Session = Depends(get_db), cfg: Settings = Depends(get_settings)) -> AssetOut:
+    asset = db.scalar(select(Asset).where(Asset.hostname == hostname))
+    if asset is None:
+        raise HTTPException(404, "asset not found")
+    before = asset.criticality
+    rescored = set_criticality(db, cfg, asset, body.criticality)
+    audit(db, who, "asset.set_criticality", target_type="asset", target_id=str(asset.id),
+          detail={"hostname": asset.hostname, "from": before, "to": body.criticality}, request=request)
+    db.commit()
+    return AssetOut(hostname=asset.hostname, criticality=asset.criticality, incidents_rescored=rescored)

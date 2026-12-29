@@ -81,7 +81,7 @@ sequenceDiagram
 - **Dashboard.** A React app served by nginx, which proxies `/api` so everything is one origin, with a strict CSP. It reads the caller's permissions from `/api/v1/auth/me` to hide what they cannot do; the server still enforces every permission. See [dashboard.md](dashboard.md).
 - **Untrusted input.** Every field is validated or dropped; secrets are redacted before storage; raw size is capped. Usernames in sshd lines are attacker-controlled, so the line is parsed from its end (the real `from <ip> port N` comes last) and a username containing a fake one cannot change the recorded source IP. Field sizes never decide whether an event is stored: indexed columns are bounded (hostname over 255 chars is rejected with 422, usernames truncated to 255), path columns are unbounded `TEXT`, and a database `DataError` becomes a 422, never a silent 500 that would drop the event.
 - **Risks accepted.** No real Windows or Wazuh lab was available, so Sysmon and Wazuh inputs are fixtures; syslog has no year or time zone (current UTC year assumed); any target in the original spec is a goal, never a result.
-- **Shortcuts to revisit:** single shared API key (RBAC in M6), in-memory rate limit (per process), no rule-toggle API (flip `detection_rules.enabled` in SQL), syslog year assumed current UTC year.
+- **Shortcuts to revisit:** single shared API key (RBAC in M6), in-memory rate limit (per process), rules are toggled with `PATCH /api/v1/rules/{id}` (admin, no dashboard page), syslog year assumed current UTC year.
 
 ## Code map
 | Path | Role |

@@ -19,6 +19,10 @@ MATRIX = {
     ("GET", "/api/v1/incidents"): "read",
     ("GET", "/api/v1/incidents/{incident_id}"): "read",
     ("POST", "/api/v1/incidents/{incident_id}/investigate"): "investigate",
+    ("POST", "/api/v1/incidents/{incident_id}/close"): "manage_incidents",
+    ("POST", "/api/v1/incidents/{incident_id}/reopen"): "manage_incidents",
+    ("PATCH", "/api/v1/rules/{rule_id}"): "manage_rules",
+    ("PATCH", "/api/v1/assets/{hostname}"): "manage_assets",
     ("GET", "/api/v1/incidents/{incident_id}/agent-runs"): "read",
     ("GET", "/api/v1/auth/me"): ANY_USER,
     ("POST", "/api/v1/users"): "manage_users",
@@ -58,7 +62,7 @@ def test_every_route_is_either_public_or_in_the_matrix():
 
 
 def _call(client, method, path, headers):
-    url = path.replace("{incident_id}", ZERO).replace("{user_id}", ZERO).replace("{ioc_id}", ZERO).replace("{action_id}", ZERO)
+    url = path.replace("{incident_id}", ZERO).replace("{user_id}", ZERO).replace("{ioc_id}", ZERO).replace("{action_id}", ZERO).replace("{rule_id}", "SX-999").replace("{hostname}", "nohost")
     kwargs = {"json": {}} if method in ("POST", "PATCH") else {}
     return client.request(method, url, headers=headers, **kwargs)
 
@@ -93,7 +97,8 @@ def test_every_route_enforces_its_permission_for_every_caller_and_audits_each_re
 
 def test_the_service_key_cannot_act_as_a_person():
     assert PERMISSIONS["service"] == {"read", "ingest", "investigate"}
-    assert not (PERMISSIONS["service"] & {"propose", "approve", "manage_users", "read_audit", "manage_iocs", "enrich"})
+    assert not (PERMISSIONS["service"] & {"propose", "approve", "manage_users", "read_audit", "manage_iocs", "enrich",
+                                          "manage_incidents", "manage_assets", "manage_rules"})
 
 
 def test_roles_only_ever_gain_permissions():
