@@ -55,7 +55,7 @@ def service_execution(db: Session, ev: SecurityEvent, cfg: Settings) -> Match | 
     if ev.category == "registry":
         hit = (ev.action == "set_value" and _SERVICE_IMAGEPATH.search(ev.registry_key or "")
                and _SHELL_PAYLOAD.search(ev.registry_value or ""))
-        return single(ev) if hit else None
+        return (ev.registry_key or "", [ev]) if hit else None
     if ev.category != "process":
         return None
     if base(ev.parent_process_name) in _SERVICE_PARENTS and base(ev.process_name) in _SERVICE_CHILDREN:
