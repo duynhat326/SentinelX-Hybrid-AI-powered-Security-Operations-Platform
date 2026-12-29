@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.netutil import is_external
 from app.core.timeutil import utc as _utc
-from app.database.models import Alert, AlertEvent, DetectionRule, SecurityEvent
+from app.database.models import Alert, AlertEvent, DetectionRule, Incident, IncidentAlert, SecurityEvent
 from app.detection.windows import (
     NET_EXE,
     PS_EXE,
@@ -222,6 +222,7 @@ def sync_rules(db: Session) -> None:
 def run_detections(db: Session, ev: SecurityEvent, cfg: Settings, rules: list[Rule] | None = None) -> list[Alert]:
     out: list[Alert] = []
     disabled = set(db.scalars(select(DetectionRule.id).where(DetectionRule.enabled.is_(False))))
+    closed = select(IncidentAlert.alert_id).join(Incident, Incident.id == IncidentAlert.incident_id).where(Incident.status != "open")
     for rule in rules if rules is not None else RULES:
         if not rule.enabled or rule.id in disabled or not (m := rule.check(db, ev, cfg)):
             continue
@@ -233,6 +234,7 @@ def run_detections(db: Session, ev: SecurityEvent, cfg: Settings, rules: list[Ru
         w = timedelta(seconds=cfg.bruteforce_window_seconds)
         alert = db.scalar(
             select(Alert).where(
+                Alert.id.not_in(closed),
                 Alert.rule_id == rule.id, Alert.host == ev.host, Alert.group_key == key,
                 Alert.last_event_at >= ev.timestamp - w, Alert.first_event_at <= ev.timestamp + w,
             ).order_by(Alert.last_event_at.desc())

@@ -98,16 +98,41 @@ def scheduled_task(db: Session, ev: SecurityEvent, cfg: Settings) -> Match | Non
     return None
 
 
-_DEFENDER_CMD = re.compile(
-    r"(?i)(?:\b(?:Set|Add)-MpPreference\b.*\s-(?:Disable\w+[\s:]+(?:\$true|1)\b|Exclusion(?:Path|Process|Extension|IpAddress)\b"
-    r"|MAPSReporting\s+(?:0|Disabled)\b|SubmitSamplesConsent\s+(?:2|NeverSend)\b|EnableControlledFolderAccess\s+(?:0|Disabled)\b"
-    r"|EnableNetworkProtection\s+(?:0|Disabled)\b)"
-    r"|\bMpCmdRun(?:\.exe)?\s.*-RemoveDefinitions\b"
-    r"|\b(?:sc(?:\.exe)?(?:\s+\\\\\S+)?\s+(?:stop|delete|config)|net1?(?:\.exe)?\s+stop|Stop-Service|Set-Service|Remove-Service)\b"
-    r"(?![^&|;]*(?:start=\s*auto|-StartupType\s+Automatic))[^&|;]*\b(?:WinDefend|WdNisSvc|WdFilter|Sense)\b"
-    r"|\b(?:reg(?:\.exe)?\s+add|(?:Set|New)-ItemProperty)\b.*Windows Defender"
-    r".*(?:\\Exclusions\\|\bDisable\w+\b.*(?:/d|-Value)\s+(?:0x0*)?1\b))"
+_MP_PREFERENCE = re.compile(r"(?i)\b(?:Set|Add)-MpPreference\b")
+_MP_WEAKEN = re.compile(
+    r"(?i)\s-(?:Disable\w+[\s:]+(?:\$true|1)\b|Exclusion(?:Path|Process|Extension|IpAddress)\b|MAPSReporting\s+(?:0|Disabled)\b"
+    r"|SubmitSamplesConsent\s+(?:2|NeverSend)\b|EnableControlledFolderAccess\s+(?:0|Disabled)\b|EnableNetworkProtection\s+(?:0|Disabled)\b)"
 )
+_MPCMDRUN = re.compile(r"(?i)\bMpCmdRun(?:\.exe)?\s")
+_SERVICE_STOP = re.compile(r"(?i)\b(?:sc(?:\.exe)?(?:\s+\\\\\S+)?\s+(?:stop|delete|config)|net1?(?:\.exe)?\s+stop|Stop-Service|Set-Service|Remove-Service)\b")
+_SERVICE_RESTORE = re.compile(r"(?i)start=\s*auto|-StartupType\s+Automatic")
+_DEFENDER_SERVICE = re.compile(r"(?i)\b(?:WinDefend|WdNisSvc|WdFilter|Sense)\b")
+_REG_WRITE = re.compile(r"(?i)\b(?:reg(?:\.exe)?\s+add|(?:Set|New)-ItemProperty)\b")
+_DISABLE_NAME = re.compile(r"(?i)\bDisable\w+\b")
+_VALUE_ONE = re.compile(r"(?i)(?:/d|-Value)\s+(?:0x0*)?1\b")
+
+
+def _defender_command(line: str) -> bool:
+    if (m := _MP_PREFERENCE.search(line)) and _MP_WEAKEN.search(line, m.end()):
+        return True
+    if (m := _MPCMDRUN.search(line)) and "-removedefinitions" in line[m.end():].lower():
+        return True
+    for part in re.split(r"[&|;]", line):
+        if ((m := _SERVICE_STOP.search(part)) and not _SERVICE_RESTORE.search(part, m.end())
+                and _DEFENDER_SERVICE.search(part, m.end())):
+            return True
+    if not (m := _REG_WRITE.search(line)):
+        return False
+    at = line.lower().find("windows defender", m.end())
+    if at < 0:
+        return False
+    rest = line[at:]
+    if "\\exclusions\\" in rest.lower():
+        return True
+    name = _DISABLE_NAME.search(rest)
+    return bool(name and _VALUE_ONE.search(rest, name.end()))
+
+
 _DEFENDER_DISABLE_KEY = re.compile(
     r"(?i)\\Windows Defender\\(?:[^\\]+\\)*Disable(?:AntiSpyware|AntiVirus|RealtimeMonitoring|BehaviorMonitoring|OnAccessProtection"
     r"|ScanOnRealtimeEnable|IOAVProtection|ScriptScanning|BlockAtFirstSeen)$"
@@ -125,7 +150,7 @@ def defender_tamper(db: Session, ev: SecurityEvent, cfg: Settings) -> Match | No
         disabled = _DEFENDER_DISABLE_KEY.search(key) and _DWORD_ONE.search(ev.registry_value or "")
         return single(ev) if excluded or disabled else None
     sh = _shape(ev)
-    return single(ev) if sh and _DEFENDER_CMD.search(sh[1]) else None
+    return single(ev) if sh and _defender_command(sh[1]) else None
 
 
 _BACKUP_DELETE = re.compile(

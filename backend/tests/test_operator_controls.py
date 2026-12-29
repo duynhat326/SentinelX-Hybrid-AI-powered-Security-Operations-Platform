@@ -91,3 +91,12 @@ def test_criticality_change_rescores_open_incidents_only(client):
     assert only_incident(client)["risk_score"] == raised
     assert client.post(f"/api/v1/incidents/{inc['id']}/reopen", headers=who).json()["risk_score"] < raised
     assert audited("asset.set_criticality")[0].detail == {"hostname": "web01", "from": 3, "to": 5}
+
+
+def test_new_events_open_a_new_alert_when_the_merge_window_belongs_to_a_closed_incident(client):
+    brute(client)
+    first = only_incident(client)
+    assert client.post(f"/api/v1/incidents/{first['id']}/close", headers=session_for("analyst")).status_code == 200
+    brute(client, start=10)
+    incidents = client.get("/api/v1/incidents").json()
+    assert sorted(i["status"] for i in incidents) == ["closed", "open"]

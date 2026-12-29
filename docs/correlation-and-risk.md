@@ -25,7 +25,7 @@ Each alert records `reason`, the entity that linked it (`ip:203.0.113.50`, `user
 - **No duplicate incidents:** an alert belongs to at most one incident (`incident_alerts.alert_id` is the primary key); re-correlating the same alert changes nothing. Duplicate events never reach correlation.
 - **Time bound:** activity more than the window apart stays separate.
 - **Out-of-order arrival:** an earlier alert arriving later still joins and widens the incident's bounds.
-- **Closed incidents** are never joined, merged or reopened by new alerts (`POST /api/v1/incidents/{id}/close` and `/reopen`, permission `manage_incidents`); new alerts open a new incident. Known gap: detection still merges new events into an existing alert inside its merge window, even if that alert's incident is closed. Those events appear in the closed incident's timeline and do not open a new one. Reopening recomputes the score.
+- **Closed incidents** are never joined, merged or reopened by new alerts (`POST /api/v1/incidents/{id}/close` and `/reopen`, permission `manage_incidents`); new alerts open a new incident. Detection does not merge new events into an alert that belongs to a closed incident; it opens a new alert. Reopening recomputes the score.
 - **Concurrency (PostgreSQL):** correlation takes a global advisory lock (after the per-host ingestion lock). Without it, alerts on different hosts created at the same instant open separate incidents; the concurrency test fails 4 runs in 5 with the lock removed and passes with it.
 - **Backfill:** alerts with no incident (created before this feature) are correlated at application startup; idempotent.
 
