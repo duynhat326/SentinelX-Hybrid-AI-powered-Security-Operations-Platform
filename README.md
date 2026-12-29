@@ -88,7 +88,7 @@ Bearer token for people, `X-API-Key` for collectors; only `/health` and login ar
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | liveness |
-| POST | `/api/v1/events` | body `{"source": "linux_auth"\|"sysmon"\|"wazuh", "payload": "<sshd line, Sysmon EventID 1/3/11/12/13 JSON, or a Wazuh alert JSON wrapping one of those>"}` |
+| POST | `/api/v1/events` | body `{"source": "linux_auth"\|"sysmon"\|"wazuh"\|"windows_security", "payload": "<sshd line, Sysmon EventID 1/3/11/12/13 JSON, a Wazuh alert JSON wrapping one of those, or Windows Security 4624/4625/4698/1102 (System 104) JSON>"}` |
 | GET | `/api/v1/alerts`, `/api/v1/rules` | newest alerts with evidence ids; rules and their enabled state |
 | GET | `/api/v1/incidents`, `/api/v1/incidents/{id}` | incidents by risk (filters `status`, `min_risk`, `limit`); breakdown, entities, alerts, evidence timeline |
 | POST | `/api/v1/incidents/{id}/investigate` | AI triage and investigation (503 when the provider is `none`; 10 runs per minute per IP) |
@@ -113,6 +113,16 @@ Bearer token for people, `X-API-Key` for collectors; only `/health` and login ar
 | SX-007 | Office application spawning a shell or script host | T1204.002 |
 | SX-008 | Repeated SSH failures followed by a successful login | T1110, T1078 |
 | SX-009 | Script host or Office application writing an executable to a user-writable folder | T1105 |
+| SX-010 | Shell or script run through a Windows service | T1543.003, T1569.002 |
+| SX-011 | Suspicious scheduled task created | T1053.005 |
+| SX-012 | Microsoft Defender disabled or weakened | T1562.001 |
+| SX-013 | Shadow copies or backups deleted | T1490 |
+| SX-014 | Windows event log cleared | T1070.001 |
+| SX-015 | Data transfer with a cloud copy tool | T1567.002 |
+| SX-016 | Process started through WinRM remoting | T1021.006 |
+| SX-017 | Burst of account and host discovery commands | T1033, T1087, T1082, T1016 |
+
+SX-001 and SX-008 also read Windows Security logons (4625/4624).
 
 Details, false positives and known gaps: [docs/detection-rules.md](docs/detection-rules.md).
 

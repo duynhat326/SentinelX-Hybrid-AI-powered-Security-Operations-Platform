@@ -63,7 +63,7 @@ app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET",
 
 
 class EventIn(BaseModel):
-    source: Literal["linux_auth", "sysmon", "wazuh"]
+    source: Literal["linux_auth", "sysmon", "wazuh", "windows_security"]
     payload: str = Field(min_length=1, max_length=16384)
 
 

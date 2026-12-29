@@ -1,0 +1,248 @@
+{
+ "rule": "SX-013",
+ "description": "Synthetic labeled cases. A regression corpus, not a real-world evaluation.",
+ "cases": [
+  {
+   "id": "SX-013-m01",
+   "rule": "SX-013",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "vssadmin delete shadows",
+   "events": [
+    {
+     "k": "p",
+     "img": "vssadmin.exe",
+     "par": "explorer.exe",
+     "cmd": "vssadmin.exe delete shadows /all /quiet"
+    }
+   ]
+  },
+  {
+   "id": "SX-013-m02",
+   "rule": "SX-013",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "vssadmin resize storage",
+   "events": [
+    {
+     "k": "p",
+     "img": "vssadmin.exe",
+     "par": "explorer.exe",
+     "cmd": "vssadmin.exe resize shadowstorage /for=C: /on=C: /maxsize=401MB"
+    }
+   ]
+  },
+  {
+   "id": "SX-013-m03",
+   "rule": "SX-013",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "wmic shadowcopy delete",
+   "events": [
+    {
+     "k": "p",
+     "img": "wmic.exe",
+     "par": "explorer.exe",
+     "cmd": "wmic.exe shadowcopy delete"
+    }
+   ]
+  },
+  {
+   "id": "SX-013-m04",
+   "rule": "SX-013",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "backup catalog deleted",
+   "events": [
+    {
+     "k": "p",
+     "img": "wbadmin.exe",
+     "par": "explorer.exe",
+     "cmd": "wbadmin.exe delete catalog -quiet"
+    }
+   ]
+  },
+  {
+   "id": "SX-013-m05",
+   "rule": "SX-013",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "recovery disabled",
+   "events": [
+    {
+     "k": "p",
+     "img": "bcdedit.exe",
+     "par": "explorer.exe",
+     "cmd": "bcdedit.exe /set {default} recoveryenabled no"
+    }
+   ]
+  },
+  {
+   "id": "SX-013-m06",
+   "rule": "SX-013",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "boot failures ignored",
+   "events": [
+    {
+     "k": "p",
+     "img": "bcdedit.exe",
+     "par": "explorer.exe",
+     "cmd": "bcdedit.exe /set {default} bootstatuspolicy ignoreallfailures"
+    }
+   ]
+  },
+  {
+   "id": "SX-013-m07",
+   "rule": "SX-013",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "PowerShell WMI deletion",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c Get-WmiObject Win32_ShadowCopy | Remove-WmiObject"
+    }
+   ]
+  },
+  {
+   "id": "SX-013-m08",
+   "rule": "SX-013",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "renamed vssadmin",
+   "events": [
+    {
+     "k": "p",
+     "img": "C:\\Temp\\v.exe",
+     "par": "explorer.exe",
+     "cmd": "C:\\Temp\\v.exe delete shadows /all /quiet"
+    }
+   ]
+  },
+  {
+   "id": "SX-013-m09",
+   "rule": "SX-013",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "diskshadow script file",
+   "events": [
+    {
+     "k": "p",
+     "img": "diskshadow.exe",
+     "par": "explorer.exe",
+     "cmd": "diskshadow.exe /s C:\\Temp\\s.txt"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-013-m10",
+   "rule": "SX-013",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "backup files removed directly",
+   "events": [
+    {
+     "k": "p",
+     "img": "cmd.exe",
+     "par": "explorer.exe",
+     "cmd": "cmd.exe /c del /q E:\\Backups\\*.vhdx"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-013-b01",
+   "rule": "SX-013",
+   "label": "benign",
+   "synthetic": true,
+   "note": "list shadows",
+   "events": [
+    {
+     "k": "p",
+     "img": "vssadmin.exe",
+     "par": "explorer.exe",
+     "cmd": "vssadmin.exe list shadows"
+    }
+   ]
+  },
+  {
+   "id": "SX-013-b02",
+   "rule": "SX-013",
+   "label": "benign",
+   "synthetic": true,
+   "note": "create a backup",
+   "events": [
+    {
+     "k": "p",
+     "img": "wbadmin.exe",
+     "par": "explorer.exe",
+     "cmd": "wbadmin.exe start backup -backupTarget:E: -include:C:"
+    }
+   ]
+  },
+  {
+   "id": "SX-013-b03",
+   "rule": "SX-013",
+   "label": "benign",
+   "synthetic": true,
+   "note": "read boot configuration",
+   "events": [
+    {
+     "k": "p",
+     "img": "bcdedit.exe",
+     "par": "explorer.exe",
+     "cmd": "bcdedit.exe /enum"
+    }
+   ]
+  },
+  {
+   "id": "SX-013-b04",
+   "rule": "SX-013",
+   "label": "benign",
+   "synthetic": true,
+   "note": "wmic shadowcopy list",
+   "events": [
+    {
+     "k": "p",
+     "img": "wmic.exe",
+     "par": "explorer.exe",
+     "cmd": "wmic.exe shadowcopy list brief"
+    }
+   ]
+  },
+  {
+   "id": "SX-013-b05",
+   "rule": "SX-013",
+   "label": "benign",
+   "synthetic": true,
+   "note": "search for the text",
+   "events": [
+    {
+     "k": "p",
+     "img": "findstr.exe",
+     "par": "explorer.exe",
+     "cmd": "findstr.exe /c:\"vssadmin delete shadows\" playbook.txt"
+    }
+   ]
+  },
+  {
+   "id": "SX-013-b06",
+   "rule": "SX-013",
+   "label": "benign",
+   "synthetic": true,
+   "note": "delete a user file",
+   "events": [
+    {
+     "k": "p",
+     "img": "cmd.exe",
+     "par": "explorer.exe",
+     "cmd": "cmd.exe /c del C:\\Temp\\backup.log"
+    }
+   ]
+  }
+ ]
+}

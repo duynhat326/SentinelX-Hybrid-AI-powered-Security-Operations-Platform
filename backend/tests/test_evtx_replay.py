@@ -23,7 +23,7 @@ def test_convert():
 
 
 def test_replay_and_score(client):
-    bad = record("12", 4, EventType="DeleteValue", TargetObject="HKLM\\x", Image=PS)
+    bad = record("12", 4, EventType="RenameKey", TargetObject="HKLM\\x", Image=PS)
     encoded = record("1", 1, Image=PS, CommandLine="powershell -EncodedCommand AAAA")
     records = [encoded, encoded, record("1", 2, Image="C:\\Windows\\System32\\whoami.exe", CommandLine="whoami"), bad,
                record("7", 5), record("1", 6, Image=PS, CommandLine="powershell -enc BBBB")]

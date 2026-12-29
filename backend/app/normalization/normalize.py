@@ -104,7 +104,7 @@ def _sysmon_ts(v: object) -> datetime:
     return datetime.strptime(s, "%Y-%m-%d %H:%M:%S.%f").replace(tzinfo=UTC)
 
 
-_REG_ACTIONS = {"CreateKey": "create_key", "DeleteKey": "delete_key", "SetValue": "set_value"}
+_REG_ACTIONS = {"CreateKey": "create_key", "DeleteKey": "delete_key", "SetValue": "set_value", "DeleteValue": "delete_value"}
 
 
 def normalize_sysmon(rec: dict) -> NormalizedEvent:
@@ -137,6 +137,29 @@ def normalize_sysmon(rec: dict) -> NormalizedEvent:
     except (KeyError, ValueError, TypeError) as e:
         raise NormalizationError(f"invalid sysmon record: {e!r}") from e
     raise NormalizationError(f"unsupported Sysmon EventID {rec.get('EventID')!r} (supported: 1, 3, 11, 12, 13)")
+
+
+def normalize_windows_security(rec: dict) -> NormalizedEvent:
+    """Windows Security events 4624/4625 (logon), 4698 (scheduled task created), 1102 and 104 (log cleared)."""
+    try:
+        eid = int(rec["EventID"])
+        base: dict = {
+            "timestamp": _sysmon_ts(rec.get("TimeCreated") or rec["UtcTime"]), "source": "windows_security",
+            "host": str(rec["Computer"]), "user": _opt(rec.get("TargetUserName")) or _opt(rec.get("SubjectUserName")),
+        }
+        if eid in (4624, 4625):
+            return NormalizedEvent(
+                **base, category="authentication", action="success" if eid == 4624 else "failure",
+                src_ip=_opt(rec.get("IpAddress")), src_port=_int(rec.get("IpPort")),
+            )
+        if eid == 4698:
+            task = f"{_opt(rec.get('TaskName')) or ''} {_opt(rec.get('TaskContent')) or ''}".strip()
+            return NormalizedEvent(**base, category="scheduled_task", action="create", command_line=redact(task) or None)
+        if eid in (1102, 104):
+            return NormalizedEvent(**base, category="log", action="clear")
+    except (KeyError, ValueError, TypeError) as e:
+        raise NormalizationError(f"invalid windows security record: {e!r}") from e
+    raise NormalizationError(f"unsupported Windows EventID {eid} (supported: 104, 1102, 4624, 4625, 4698)")
 
 
 def normalize_wazuh(alert: dict, max_raw: int) -> tuple[NormalizedEvent, dict]:
@@ -172,7 +195,7 @@ def prepare(source: str, payload: str, max_raw: int, now: datetime | None = None
     if source == "linux_auth":
         payload = redact(payload)
         return normalize_linux_auth(payload, now), {"line": payload[:max_raw]}, dedup_hash(source, payload)
-    if source not in ("sysmon", "wazuh"):
+    if source not in ("sysmon", "wazuh", "windows_security"):
         raise NormalizationError(f"unsupported source {source!r}")
     try:
         rec = json.loads(payload)
@@ -181,8 +204,9 @@ def prepare(source: str, payload: str, max_raw: int, now: datetime | None = None
     if not isinstance(rec, dict):
         raise NormalizationError(f"{source} payload must be an object")
     rec = redact_obj(rec)  # redact values after parsing: redacting the raw JSON text can break the JSON
-    if source == "sysmon":
-        ev, raw = normalize_sysmon(rec), {"record": {k: str(v)[:max_raw] for k, v in rec.items()}}
+    if source in ("sysmon", "windows_security"):
+        parse = normalize_sysmon if source == "sysmon" else normalize_windows_security
+        ev, raw = parse(rec), {"record": {k: str(v)[:max_raw] for k, v in rec.items()}}
     else:
         ev, raw = normalize_wazuh(rec, max_raw)
     return ev, raw, dedup_hash(source, json.dumps(rec, sort_keys=True))

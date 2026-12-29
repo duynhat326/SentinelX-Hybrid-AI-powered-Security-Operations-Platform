@@ -1,0 +1,252 @@
+{
+ "rule": "SX-014",
+ "description": "Synthetic labeled cases. A regression corpus, not a real-world evaluation.",
+ "cases": [
+  {
+   "id": "SX-014-m01",
+   "rule": "SX-014",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "wevtutil cl",
+   "events": [
+    {
+     "k": "p",
+     "img": "wevtutil.exe",
+     "par": "explorer.exe",
+     "cmd": "wevtutil.exe cl Security"
+    }
+   ]
+  },
+  {
+   "id": "SX-014-m02",
+   "rule": "SX-014",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "wevtutil clear-log",
+   "events": [
+    {
+     "k": "p",
+     "img": "wevtutil.exe",
+     "par": "explorer.exe",
+     "cmd": "wevtutil.exe clear-log System"
+    }
+   ]
+  },
+  {
+   "id": "SX-014-m03",
+   "rule": "SX-014",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "Clear-EventLog",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c Clear-EventLog -LogName Application,System"
+    }
+   ]
+  },
+  {
+   "id": "SX-014-m04",
+   "rule": "SX-014",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "EventLogSession ClearLog",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c [System.Diagnostics.Eventing.Reader.EventLogSession]::GlobalSession.ClearLog(\"Security\")"
+    }
+   ]
+  },
+  {
+   "id": "SX-014-m05",
+   "rule": "SX-014",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "wmic cleareventlog",
+   "events": [
+    {
+     "k": "p",
+     "img": "wmic.exe",
+     "par": "explorer.exe",
+     "cmd": "wmic.exe nteventlog where filename='security' call cleareventlog"
+    }
+   ]
+  },
+  {
+   "id": "SX-014-m06",
+   "rule": "SX-014",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "renamed wevtutil",
+   "events": [
+    {
+     "k": "p",
+     "img": "C:\\Temp\\w.exe",
+     "par": "explorer.exe",
+     "cmd": "C:\\Temp\\w.exe cl Security"
+    }
+   ]
+  },
+  {
+   "id": "SX-014-m07",
+   "rule": "SX-014",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "security event 1102",
+   "events": [
+    {
+     "k": "w",
+     "eid": 1102,
+     "data": {
+      "SubjectUserName": "alice"
+     }
+    }
+   ]
+  },
+  {
+   "id": "SX-014-m08",
+   "rule": "SX-014",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "system event 104",
+   "events": [
+    {
+     "k": "w",
+     "eid": 104,
+     "data": {
+      "SubjectUserName": "alice"
+     }
+    }
+   ]
+  },
+  {
+   "id": "SX-014-m09",
+   "rule": "SX-014",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "log files deleted on disk",
+   "events": [
+    {
+     "k": "p",
+     "img": "cmd.exe",
+     "par": "explorer.exe",
+     "cmd": "cmd.exe /c del C:\\Windows\\System32\\winevt\\Logs\\Security.evtx"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-014-m10",
+   "rule": "SX-014",
+   "label": "malicious",
+   "synthetic": true,
+   "note": "event log service stopped",
+   "events": [
+    {
+     "k": "p",
+     "img": "net.exe",
+     "par": "explorer.exe",
+     "cmd": "net.exe stop eventlog"
+    }
+   ],
+   "known_gap": true
+  },
+  {
+   "id": "SX-014-b01",
+   "rule": "SX-014",
+   "label": "benign",
+   "synthetic": true,
+   "note": "list logs",
+   "events": [
+    {
+     "k": "p",
+     "img": "wevtutil.exe",
+     "par": "explorer.exe",
+     "cmd": "wevtutil.exe el"
+    }
+   ]
+  },
+  {
+   "id": "SX-014-b02",
+   "rule": "SX-014",
+   "label": "benign",
+   "synthetic": true,
+   "note": "query a log",
+   "events": [
+    {
+     "k": "p",
+     "img": "wevtutil.exe",
+     "par": "explorer.exe",
+     "cmd": "wevtutil.exe qe Security /c:5 /f:text"
+    }
+   ]
+  },
+  {
+   "id": "SX-014-b03",
+   "rule": "SX-014",
+   "label": "benign",
+   "synthetic": true,
+   "note": "export a log",
+   "events": [
+    {
+     "k": "p",
+     "img": "wevtutil.exe",
+     "par": "explorer.exe",
+     "cmd": "wevtutil.exe epl Security C:\\backup\\sec.evtx"
+    }
+   ]
+  },
+  {
+   "id": "SX-014-b04",
+   "rule": "SX-014",
+   "label": "benign",
+   "synthetic": true,
+   "note": "read with PowerShell",
+   "events": [
+    {
+     "k": "p",
+     "img": "powershell.exe",
+     "par": "explorer.exe",
+     "cmd": "powershell.exe -c Get-EventLog -LogName System -Newest 5"
+    }
+   ]
+  },
+  {
+   "id": "SX-014-b05",
+   "rule": "SX-014",
+   "label": "benign",
+   "synthetic": true,
+   "note": "clear a terminal",
+   "events": [
+    {
+     "k": "p",
+     "img": "cmd.exe",
+     "par": "explorer.exe",
+     "cmd": "cmd.exe /c cls"
+    }
+   ]
+  },
+  {
+   "id": "SX-014-b06",
+   "rule": "SX-014",
+   "label": "benign",
+   "synthetic": true,
+   "note": "successful logon is not a clear",
+   "events": [
+    {
+     "k": "w",
+     "eid": 4624,
+     "data": {
+      "TargetUserName": "alice",
+      "IpAddress": "10.0.0.9"
+     }
+    }
+   ]
+  }
+ ]
+}

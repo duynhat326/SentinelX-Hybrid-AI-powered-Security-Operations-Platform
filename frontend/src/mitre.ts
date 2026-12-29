@@ -9,6 +9,18 @@ export const TECHNIQUES: Record<string, { name: string; tactics: string[] }> = {
   T1071: { name: "Application Layer Protocol", tactics: ["Command and Control"] },
   "T1204.002": { name: "User Execution: Malicious File", tactics: ["Execution"] },
   T1105: { name: "Ingress Tool Transfer", tactics: ["Command and Control"] },
+  "T1543.003": { name: "Create or Modify System Process: Windows Service", tactics: ["Persistence", "Privilege Escalation"] },
+  "T1569.002": { name: "System Services: Service Execution", tactics: ["Execution"] },
+  "T1053.005": { name: "Scheduled Task/Job: Scheduled Task", tactics: ["Execution", "Persistence", "Privilege Escalation"] },
+  "T1562.001": { name: "Impair Defenses: Disable or Modify Tools", tactics: ["Defense Evasion"] },
+  T1490: { name: "Inhibit System Recovery", tactics: ["Impact"] },
+  "T1070.001": { name: "Indicator Removal: Clear Windows Event Logs", tactics: ["Defense Evasion"] },
+  "T1567.002": { name: "Exfiltration Over Web Service: Exfiltration to Cloud Storage", tactics: ["Exfiltration"] },
+  "T1021.006": { name: "Remote Services: Windows Remote Management", tactics: ["Lateral Movement"] },
+  T1033: { name: "System Owner/User Discovery", tactics: ["Discovery"] },
+  T1087: { name: "Account Discovery", tactics: ["Discovery"] },
+  T1082: { name: "System Information Discovery", tactics: ["Discovery"] },
+  T1016: { name: "System Network Configuration Discovery", tactics: ["Discovery"] },
   T1078: { name: "Valid Accounts", tactics: ["Initial Access", "Persistence", "Privilege Escalation", "Defense Evasion"] },
 };
 
