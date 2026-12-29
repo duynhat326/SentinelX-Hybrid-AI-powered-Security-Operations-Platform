@@ -51,7 +51,7 @@ export const api = {
   incident: (id: string) => request<IncidentDetail>("GET", `/api/v1/incidents/${id}`),
   runsFor: (id: string) => request<AgentRun[]>("GET", `/api/v1/incidents/${id}/agent-runs`),
   runs: (limit = 50) => request<AgentRun[]>("GET", `/api/v1/agent-runs${qs({ limit })}`),
-  investigate: (id: string) => request<AgentRun>("POST", `/api/v1/incidents/${id}/investigate`),
+  investigate: (id: string) => request<AgentRun>("POST", `/api/v1/incidents/${id}/investigate?wait=false`),
   enrichIncident: (id: string, confirm_external: boolean) => request<{ indicators: EnrichOut[]; risk_score: number }>("POST", `/api/v1/incidents/${id}/enrich`, { confirm_external }),
   enrich: (indicator: string, confirm_external: boolean) => request<EnrichOut>("POST", "/api/v1/enrich", { indicator, confirm_external }),
   iocs: (limit = 200) => request<Ioc[]>("GET", `/api/v1/iocs${qs({ limit })}`),

@@ -44,6 +44,11 @@ export function incident(over: Record<string, unknown> = {}) {
   };
 }
 
+export const agentRun = (findings: unknown[]) => ({
+  id: "run-1", incident_id: ID, status: "ok", provider: "mock", model: "mock-1", prompt_version: "v3", input_sha256: null, duration_ms: 1,
+  dropped_claims: 0, rejected_tool_calls: [], tool_calls: [], error: null, created_at: "2026-11-15T10:06:00Z", output: { findings, triage_claims: [] },
+});
+
 export const action = (over: Record<string, unknown> = {}) => ({
   id: "act-1", incident_id: ID, type: "add_blocklist_entry", params: { ip: "203.0.113.50", reason: "brute force source" }, status: "proposed", source: "human",
   requested_by: "user:analyst", triggered_by: "user:analyst", requested_at: "2026-11-15T10:06:00Z", decided_by: null, decision_reason: null, dry_run: null, ...over,

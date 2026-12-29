@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.api.agents import fail_interrupted_runs
 from app.api.agents import router as agents_router
 from app.api.auth import require
 from app.api.incidents import router as incidents_router
@@ -39,6 +40,7 @@ class SecureHeaders(BaseHTTPMiddleware):
 async def lifespan(_: FastAPI):
     get_settings()  # fail fast on bad config
     with get_factory()() as db:  # schema comes from `alembic upgrade head`, run before the app starts
+        fail_interrupted_runs(db)
         sync_rules(db)
         backfill(db, get_settings())  # alerts that predate incidents
     yield

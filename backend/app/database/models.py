@@ -147,7 +147,7 @@ class AgentRun(Base):
     __tablename__ = "agent_runs"
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     incident_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("incidents.id", ondelete="CASCADE"), index=True)
-    status: Mapped[str] = mapped_column(String(16))  # ok | failed
+    status: Mapped[str] = mapped_column(String(16))  # running | ok | failed
     provider: Mapped[str] = mapped_column(String(32))
     model: Mapped[str] = mapped_column(String(64), default="")  # model identifier, provenance
     prompt_version: Mapped[str] = mapped_column(String(16), default="v1")  # prompt template version, provenance

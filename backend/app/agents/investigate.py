@@ -13,6 +13,7 @@ import uuid
 from collections.abc import Callable
 from typing import Annotated, Any, Literal, TypedDict
 
+from fastapi import HTTPException
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, BeforeValidator, Field, ValidationError
 from sqlalchemy.orm import Session
@@ -21,7 +22,7 @@ from app.agents.llm import LLM
 from app.agents.tools import ToolOutcome, run_tools
 from app.api.incidents import IncidentDetail, get_incident
 from app.core.config import Settings
-from app.database.models import AgentRun
+from app.database.models import AgentRun, Incident
 from app.normalization.normalize import redact
 
 log = logging.getLogger("sentinelx.agents")
@@ -177,8 +178,18 @@ def _safe_error(e: Exception) -> str:
     return f"{type(e).__name__} (details withheld)"
 
 
-def investigate(db: Session, cfg: Settings, llm: LLM, incident_id: uuid.UUID) -> AgentRun:
-    detail = get_incident(incident_id, db, 200)  # 404 if missing
+def start_run(db: Session, cfg: Settings, llm: LLM, incident_id: uuid.UUID) -> AgentRun:
+    if db.get(Incident, incident_id) is None:
+        raise HTTPException(404, "incident not found")
+    run = AgentRun(incident_id=incident_id, status="running", provider=llm.name, model=llm.model,
+                   prompt_version=TOOLS_PROMPT_VERSION if cfg.llm_tools_enabled else PROMPT_VERSION, dropped_claims=0, rejected_tool_calls=[])
+    db.add(run)
+    db.commit()
+    return run
+
+
+def finish_run(db: Session, cfg: Settings, llm: LLM, run: AgentRun) -> AgentRun:
+    incident_id = run.incident_id
     enabled = cfg.llm_tools_enabled
     fetched: list[ToolOutcome] = []
 
@@ -186,12 +197,12 @@ def investigate(db: Session, cfg: Settings, llm: LLM, incident_id: uuid.UUID) ->
         fetched.append(run_tools(db, detail, calls, max_chars=min(MAX_TOOL_CHARS, cfg.llm_max_prompt_chars)))
         return fetched[-1]
 
-    run = AgentRun(incident_id=incident_id, status="ok", provider=llm.name, model=llm.model, prompt_version=TOOLS_PROMPT_VERSION if enabled else PROMPT_VERSION,
-                   dropped_claims=0, rejected_tool_calls=[])
     started = time.monotonic()
     try:
+        detail = get_incident(incident_id, db, 200)
         text, ids = build_context(detail, cfg.llm_max_prompt_chars)
         run.input_sha256 = hashlib.sha256(text.encode()).hexdigest()
+        db.commit()
         st = GRAPH.invoke({"llm": llm, "timeout": cfg.llm_timeout_seconds, "text": text, "ids": ids, "system": TOOLS_SYSTEM if enabled else SYSTEM,
                            "fetch": fetch if enabled else None}, {"recursion_limit": 10})
         tri, inv = st["triage"], st["investigation"]
@@ -210,12 +221,13 @@ def investigate(db: Session, cfg: Settings, llm: LLM, incident_id: uuid.UUID) ->
             "likely_techniques": [t.model_dump() for t in techniques],
             "uncertainties": inv.uncertainties, "next_steps": inv.next_steps,
         }
+        run.status = "ok"
     except Exception as e:  # a broken model or output must never break the request; the failure is recorded
+        db.rollback()
         run.status, run.error = "failed", _safe_error(e)
         log.warning("agent run for incident %s failed: %s", incident_id, type(e).__name__)
         log.debug("agent failure details", exc_info=True)  # opt-in: the exception text may contain provider secrets
     run.tool_calls = [r.model_dump() for o in fetched for r in o.records]
     run.duration_ms = int((time.monotonic() - started) * 1000)
-    db.add(run)
     db.commit()
     return run

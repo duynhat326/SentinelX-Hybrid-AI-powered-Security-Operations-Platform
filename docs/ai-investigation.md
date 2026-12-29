@@ -5,6 +5,9 @@
 ## Workflow
 A LangGraph (`backend/app/agents/investigate.py`) with two nodes in a line and no loops: `run_triage` then `run_investigation`. Exactly two model calls per run, no retries, `recursion_limit` 10. The context (the incident detail, timeline halved until it fits `SENTINELX_LLM_MAX_PROMPT_CHARS`) is built once, redacted again for secrets, and has `<` escaped so a log line cannot close the `<data>` fence.
 
+## Background runs
+`?wait=false` creates the `agent_runs` row with status `running`, returns it with 202 and finishes it in a thread with its own database session (`ok` or `failed`). The default `wait=true` returns the finished run with 200. In both modes only one investigation runs at a time per process; another request gets 409. The row is created first in both modes, so an incident merge during a run moves it with the incident. Rows still `running` at startup are marked `failed` ("interrupted by a restart"). The audit entry is written when the request is answered, so for `wait=false` it records status `running`. The limit and the startup cleanup assume a single backend process. The dashboard uses `wait=false` and re-reads the incident's runs every 3 seconds.
+
 ## What is enforced in code (each has a test that fails if the guard is removed)
 | Guard | Behavior |
 |---|---|
