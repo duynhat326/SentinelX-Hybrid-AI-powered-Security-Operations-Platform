@@ -18,13 +18,13 @@ from app.core.timeutil import utc
 from app.database.models import AuditLog, AuthToken, User
 from app.database.session import get_db
 
-_ANALYST = {"read", "investigate", "enrich", "propose"}
-_APPROVER = _ANALYST | {"approve", "manage_iocs"}
+_ANALYST = {"read", "investigate", "enrich", "propose", "manage_incidents"}
+_APPROVER = _ANALYST | {"approve", "manage_iocs", "manage_assets"}
 PERMISSIONS: dict[str, frozenset[str]] = {
     "viewer": frozenset({"read"}),
     "analyst": frozenset(_ANALYST),
     "approver": frozenset(_APPROVER),
-    "admin": frozenset(_APPROVER | {"manage_users", "read_audit"}),
+    "admin": frozenset(_APPROVER | {"manage_users", "read_audit", "manage_rules"}),
     "service": frozenset({"read", "ingest", "investigate"}),  # the shared API key: never proposes, approves or administers
 }
 

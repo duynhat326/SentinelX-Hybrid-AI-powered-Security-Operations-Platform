@@ -69,6 +69,19 @@ function Runs({ id }: { id: string }) {
   );
 }
 
+function CloseReopen({ id, status, onDone }: { id: string; status: string; onDone: () => void }) {
+  const act = useAction();
+  const action = status === "open" ? "close" : "reopen";
+  return (
+    <>
+      <button className="secondary" disabled={act.pending} onClick={() => act.run(() => api.setIncidentStatus(id, action), onDone)}>
+        {action === "close" ? "Close incident" : "Reopen incident"}
+      </button>
+      <Err msg={act.error} />
+    </>
+  );
+}
+
 export default function IncidentDetail({ id }: { id: string }) {
   const { can } = useAuth();
   const inc = useApi(() => api.incident(id), [id]);
@@ -80,7 +93,9 @@ export default function IncidentDetail({ id }: { id: string }) {
       {inc.loading && !d && <Loading />}
       {d && (
         <>
-          <div className="row"><Sev s={d.severity} /><Status s={d.status} /><Risk n={d.risk_score} /><span className="muted">{fmt(d.first_seen)} → {fmt(d.last_seen)}</span></div>
+          <div className="row"><Sev s={d.severity} /><Status s={d.status} /><Risk n={d.risk_score} /><span className="muted">{fmt(d.first_seen)} → {fmt(d.last_seen)}</span>
+            {can("manage_incidents") && <CloseReopen id={id} status={d.status} onDone={inc.reload} />}
+          </div>
           <div className="grid2">
             <Card title="How the risk score is made" id="rb">
               <table>

@@ -49,6 +49,7 @@ export const api = {
   alerts: (limit = 200) => request<Alert[]>("GET", `/api/v1/alerts${qs({ limit })}`),
   incidents: (p: { limit?: number; status?: string; min_risk?: number } = {}) => request<IncidentSummary[]>("GET", `/api/v1/incidents${qs(p)}`),
   incident: (id: string) => request<IncidentDetail>("GET", `/api/v1/incidents/${id}`),
+  setIncidentStatus: (id: string, action: "close" | "reopen") => request<IncidentSummary>("POST", `/api/v1/incidents/${id}/${action}`),
   runsFor: (id: string) => request<AgentRun[]>("GET", `/api/v1/incidents/${id}/agent-runs`),
   runs: (limit = 50) => request<AgentRun[]>("GET", `/api/v1/agent-runs${qs({ limit })}`),
   investigate: (id: string) => request<AgentRun>("POST", `/api/v1/incidents/${id}/investigate?wait=false`),

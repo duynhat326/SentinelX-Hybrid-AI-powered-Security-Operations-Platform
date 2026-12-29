@@ -25,9 +25,9 @@ export function mockApi(routes: Record<string, Handler>): Call[] {
 
 export const me = (role: string, permissions: string[]) => ({ name: `user:${role}`, role, permissions });
 export const PERMS = {
-  viewer: ["read"], analyst: ["enrich", "investigate", "propose", "read"],
-  approver: ["approve", "enrich", "investigate", "manage_iocs", "propose", "read"],
-  admin: ["approve", "enrich", "investigate", "manage_iocs", "manage_users", "propose", "read", "read_audit"],
+  viewer: ["read"], analyst: ["enrich", "investigate", "manage_incidents", "propose", "read"],
+  approver: ["approve", "enrich", "investigate", "manage_assets", "manage_incidents", "manage_iocs", "propose", "read"],
+  admin: ["approve", "enrich", "investigate", "manage_assets", "manage_incidents", "manage_iocs", "manage_rules", "manage_users", "propose", "read", "read_audit"],
 };
 
 export const overview = { events_total: 42, last_event_at: "2026-11-15T10:00:00Z", alerts_by_severity: { high: 3, critical: 1 }, open_incidents_by_severity: { high: 2 }, pending_actions: 1, active_blocklist_entries: 0 };

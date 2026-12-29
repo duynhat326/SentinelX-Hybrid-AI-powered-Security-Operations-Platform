@@ -5,6 +5,7 @@ incident's and they share an entity. Entities are host, ip (source or destinatio
 the exclusions below because over-linking merges unrelated incidents. An alert that bridges two incidents
 merges them into the oldest.
 """
+import uuid
 from datetime import UTC, datetime, timedelta
 from ipaddress import ip_address
 
@@ -120,6 +121,8 @@ def correlate(db: Session, alert: Alert, cfg: Settings) -> Incident:
         reasons.setdefault(iid, f"{kind}:{value}"[:600])
     link = db.get(IncidentAlert, alert.id)
     ids = set(reasons) | ({link.incident_id} if link else set())
+    if link and db.get_one(Incident, link.incident_id).status != "open":
+        ids = {link.incident_id}
     if not ids:
         inc = Incident(title=alert.title, severity=alert.severity, status="open", risk_score=0, risk_breakdown={},
                        first_seen=alert.first_event_at, last_seen=alert.last_event_at)
@@ -156,6 +159,28 @@ def rescore_for_ip(db: Session, cfg: Settings, ip: str) -> int:
     for inc in db.scalars(select(Incident).where(Incident.id.in_(ids))) if ids else []:
         refresh_incident(db, inc, cfg)
     return len(ids)
+
+
+def set_incident_status(db: Session, cfg: Settings, incident_id: uuid.UUID, status: str) -> tuple[Incident | None, bool]:
+    _lock(db)
+    inc = db.get(Incident, incident_id)
+    if inc is None or inc.status == status:
+        return inc, False
+    inc.status = status
+    if status == "open":
+        refresh_incident(db, inc, cfg)
+    return inc, True
+
+
+def set_criticality(db: Session, cfg: Settings, asset: Asset, criticality: int) -> int:
+    _lock(db)
+    asset.criticality = criticality
+    db.flush()
+    incidents = list(db.scalars(select(Incident).where(Incident.status == "open", Incident.id.in_(
+        select(IncidentAlert.incident_id).join(Alert, Alert.id == IncidentAlert.alert_id).where(Alert.host == asset.hostname)))))
+    for inc in incidents:
+        refresh_incident(db, inc, cfg)
+    return len(incidents)
 
 
 def correlate_many(db: Session, alerts: list[Alert], cfg: Settings) -> None:

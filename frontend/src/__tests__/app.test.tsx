@@ -99,6 +99,22 @@ describe("incident page: what each role is offered", () => {
     expect(screen.queryByRole("button", { name: /Run AI investigation/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Look up this incident/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Approve/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Close incident/ })).toBeNull();
+  });
+
+  it("lets an analyst close an incident and then offers to reopen it", async () => {
+    let current = "open";
+    const calls = session("analyst", {
+      ...incidentRoutes(),
+      [`GET /api/v1/incidents/${ID}`]: () => incident({ status: current }),
+      [`POST /api/v1/incidents/${ID}/close`]: () => { current = "closed"; return incident({ status: current }); },
+    });
+    open(`#/incidents/${ID}`);
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Close incident" }));
+    expect(await screen.findByRole("button", { name: "Reopen incident" })).toBeInTheDocument();
+    expect(calls.filter((c) => c.method === "POST").map((c) => c.path)).toEqual([`/api/v1/incidents/${ID}/close`]);
   });
 
   it("starts an investigation in the background, polls until it finishes and shows the busy message", async () => {

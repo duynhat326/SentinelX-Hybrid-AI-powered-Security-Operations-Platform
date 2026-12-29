@@ -3,12 +3,15 @@ from collections import defaultdict
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.api.auth import require
+from app.api.audit import audit
+from app.api.auth import Principal, require
+from app.core.config import Settings, get_settings
+from app.correlation.engine import set_incident_status
 from app.database.models import Alert, AlertEvent, Incident, IncidentAlert, IncidentEntity, Ioc, SecurityEvent
 from app.database.session import get_db
 
@@ -140,3 +143,34 @@ def get_incident(incident_id: uuid.UUID, db: Session = Depends(get_db),
                                  first_event_at=a.first_event_at, last_event_at=a.last_event_at, event_count=a.event_count)
                 for a, reason in alert_rows],
     )
+
+
+class StatusIn(BaseModel):
+    reason: str = Field(default="", max_length=500)
+
+
+def _set_status(db: Session, cfg: Settings, incident_id: uuid.UUID, status: str, action: str, reason: str,
+                who: Principal, request: Request) -> IncidentSummary:
+    inc, changed = set_incident_status(db, cfg, incident_id, status)
+    if inc is None:
+        raise HTTPException(404, "incident not found")
+    if not changed:
+        raise HTTPException(409, f"the incident is already {status}")
+    audit(db, who, action, target_type="incident", target_id=str(inc.id), detail={"reason": reason}, request=request)
+    db.commit()
+    (summary,) = _summaries(db, [inc])
+    return summary
+
+
+@router.post("/{incident_id}/close", response_model=IncidentSummary)
+def close_incident(incident_id: uuid.UUID, request: Request, body: StatusIn | None = None,
+                   who: Principal = Depends(require("manage_incidents")), db: Session = Depends(get_db),
+                   cfg: Settings = Depends(get_settings)) -> IncidentSummary:
+    return _set_status(db, cfg, incident_id, "closed", "incident.close", body.reason if body else "", who, request)
+
+
+@router.post("/{incident_id}/reopen", response_model=IncidentSummary)
+def reopen_incident(incident_id: uuid.UUID, request: Request, body: StatusIn | None = None,
+                    who: Principal = Depends(require("manage_incidents")), db: Session = Depends(get_db),
+                    cfg: Settings = Depends(get_settings)) -> IncidentSummary:
+    return _set_status(db, cfg, incident_id, "open", "incident.reopen", body.reason if body else "", who, request)

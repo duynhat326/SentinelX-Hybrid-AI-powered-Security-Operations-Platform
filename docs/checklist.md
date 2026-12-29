@@ -68,7 +68,7 @@ Cách dùng: làm xong một chức năng → chạy lệnh xác nhận → tick
 - [x] Backfill alert cũ chưa có incident khi khởi động — *Xác nhận:* `test_backfill_*`, và trong Compose: xóa bảng incident, restart, 2 incident + 4 liên kết được dựng lại
 - [x] Migration `0003` — *Xác nhận:* `test_upgrade_matches_models_and_downgrade_is_clean` chạy trên Postgres
 - [ ] *Ghi chú, không phải việc phải làm:* trọng số, thang điểm và danh sách user/đường dẫn "chung chung" là **ước lượng chưa hiệu chuẩn**. Cần incident gán nhãn từ lab (M8) mới đánh giá được độ đúng của điểm
-- [ ] Chưa có API đóng incident / đổi criticality của asset (cần RBAC và audit, M6); hiện đổi bằng SQL
+- [x] API đóng/mở lại incident, đổi criticality của asset, bật/tắt rule (phân quyền + audit) — *Xác nhận:* `tests/test_operator_controls.py`, `tests/test_authz_matrix.py`
 
 ## Sửa lỗi từ /security-review toàn repo (nhánh `fix/security-review-findings`) — XONG, chờ bạn review
 - [x] **Vuln 1 (High): username chứa `from <ip> port N` làm sai IP nguồn SSH** → kẻ tấn công đổi IP giả mỗi lần thử để né SX-001/SX-008 và đổ tội cho IP vô can. Sửa: regex neo cuối dòng, `.+` tham lam nuốt phần trước `from <ip> port N ssh2` thật. *Xác nhận:* `test_injected_username_cannot_change_source_ip_or_outcome`, `test_username_injection_does_not_evade_the_bruteforce_rule` (đã thấy fail trước khi sửa)
