@@ -4,7 +4,7 @@ from app.normalization.normalize import NormalizationError, normalize_web_access
 
 
 def _line(ts: str) -> str:
-    return f'web01 198.51.100.100 - - [{ts}] "GET /a HTTP/1.1" 200 5 "-" "ua" rt=0.001'
+    return f'web01 192.0.2.10 - - [{ts}] "GET /a HTTP/1.1" 200 5 "-" "ua" rt=0.001'
 
 
 def test_default_and_iso8601_access_log_timestamps_mean_the_same_instant():
