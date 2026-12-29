@@ -10,6 +10,7 @@ import json
 import logging
 import time
 import uuid
+from collections.abc import Callable
 from typing import Annotated, Any, Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -17,6 +18,7 @@ from pydantic import BaseModel, BeforeValidator, Field, ValidationError
 from sqlalchemy.orm import Session
 
 from app.agents.llm import LLM
+from app.agents.tools import ToolOutcome, run_tools
 from app.api.incidents import IncidentDetail, get_incident
 from app.core.config import Settings
 from app.database.models import AgentRun
@@ -25,7 +27,9 @@ from app.normalization.normalize import redact
 log = logging.getLogger("sentinelx.agents")
 
 PROMPT_VERSION = "v3"  # bump when SYSTEM or the task wording changes, so runs stay comparable
+TOOLS_PROMPT_VERSION = "v4-tools"
 MAX_TOOL_AUDIT = 20
+MAX_TOOL_CHARS = 4000
 
 SYSTEM = (
     "You are a SOC analyst assistant. Reply with one JSON object and nothing else. "
@@ -38,6 +42,13 @@ SYSTEM = (
     "Be brief: at most 3 claims of one short sentence each, at most 3 next_steps, at most 2 uncertainties. "
     'Example triage reply: {"priority":"high","claims":[{"text":"...","cites":["<id from ALLOWED_IDS>"]}]}. '
     "You have no tools; do not request any. You cannot change severity, risk, status or take any action."
+)
+
+TOOLS_SYSTEM = SYSTEM.replace(
+    "You have no tools; do not request any.",
+    "In the triage reply only, you may add tool_calls [{name, args}], at most 4, to read more evidence about this incident: "
+    "get_events {host, window_minutes 1-240}, get_alerts_for_entity {kind ip|user|host|process, value}, lookup_ioc {ip}, "
+    "get_asset {host}. Arguments must be hosts and entities of this incident. Results appear in the investigation step.",
 )
 
 
@@ -82,6 +93,9 @@ class State(TypedDict, total=False):
     ids: set[str]
     triage: TriageOut
     investigation: InvestigationOut
+    system: str
+    fetch: Callable[[Any], ToolOutcome] | None
+    tools: ToolOutcome
 
 
 def build_context(detail: IncidentDetail, max_chars: int) -> tuple[str, set[str]]:
@@ -112,14 +126,18 @@ def _unwrap(raw: str, key: str) -> str:
 
 
 def _triage(s: State) -> State:
-    raw = s["llm"].complete(SYSTEM, _user("triage: suggest a priority and key claims", s["text"], s["ids"]), s["timeout"])
+    raw = s["llm"].complete(s["system"], _user("triage: suggest a priority and key claims", s["text"], s["ids"]), s["timeout"])
     return {"triage": TriageOut.model_validate_json(_unwrap(raw, "triage"))}
 
 
 def _investigation(s: State) -> State:
-    task = _user("investigate: explain what happened and suggest next steps", s["text"], s["ids"], f"TRIAGE_PRIORITY: {s['triage'].priority}\n")
-    raw = s["llm"].complete(SYSTEM, task, s["timeout"])
-    return {"investigation": InvestigationOut.model_validate_json(_unwrap(raw, "investigation"))}
+    fetch = s["fetch"]
+    out = fetch(s["triage"].tool_calls) if fetch else ToolOutcome()
+    text = f"{s['text']}\n{out.text}" if out.text else s["text"]
+    task = _user("investigate: explain what happened and suggest next steps", text, s["ids"] | out.ids,
+                 f"TRIAGE_PRIORITY: {s['triage'].priority}\n")
+    raw = s["llm"].complete(s["system"], task, s["timeout"])
+    return {"investigation": InvestigationOut.model_validate_json(_unwrap(raw, "investigation")), "tools": out}
 
 
 def _build_graph():
@@ -161,19 +179,27 @@ def _safe_error(e: Exception) -> str:
 
 def investigate(db: Session, cfg: Settings, llm: LLM, incident_id: uuid.UUID) -> AgentRun:
     detail = get_incident(incident_id, db, 200)  # 404 if missing
-    run = AgentRun(incident_id=incident_id, status="ok", provider=llm.name, model=llm.model, prompt_version=PROMPT_VERSION,
+    enabled = cfg.llm_tools_enabled
+    fetched: list[ToolOutcome] = []
+
+    def fetch(calls: Any) -> ToolOutcome:
+        fetched.append(run_tools(db, detail, calls, max_chars=min(MAX_TOOL_CHARS, cfg.llm_max_prompt_chars)))
+        return fetched[-1]
+
+    run = AgentRun(incident_id=incident_id, status="ok", provider=llm.name, model=llm.model, prompt_version=TOOLS_PROMPT_VERSION if enabled else PROMPT_VERSION,
                    dropped_claims=0, rejected_tool_calls=[])
     started = time.monotonic()
     try:
         text, ids = build_context(detail, cfg.llm_max_prompt_chars)
         run.input_sha256 = hashlib.sha256(text.encode()).hexdigest()
-        st = GRAPH.invoke({"llm": llm, "timeout": cfg.llm_timeout_seconds, "text": text, "ids": ids}, {"recursion_limit": 10})
+        st = GRAPH.invoke({"llm": llm, "timeout": cfg.llm_timeout_seconds, "text": text, "ids": ids, "system": TOOLS_SYSTEM if enabled else SYSTEM,
+                           "fetch": fetch if enabled else None}, {"recursion_limit": 10})
         tri, inv = st["triage"], st["investigation"]
-        triage_claims, findings = [c for c in tri.claims if _cited(c.cites, ids)], [c for c in inv.claims if _cited(c.cites, ids)]
+        triage_claims, findings = [c for c in tri.claims if _cited(c.cites, ids)], [c for c in inv.claims if _cited(c.cites, ids | st["tools"].ids)]
         known = set(detail.mitre)  # a technique must be one the deterministic rules already assigned to this incident
-        techniques = [t for t in inv.likely_techniques if t.id in known and _cited(t.cites, ids)]
+        techniques = [t for t in inv.likely_techniques if t.id in known and _cited(t.cites, ids | st["tools"].ids)]
         run.dropped_claims = (len(tri.claims) - len(triage_claims)) + (len(inv.claims) - len(findings)) + (len(inv.likely_techniques) - len(techniques))
-        run.rejected_tool_calls = _audit_tools(tri.tool_calls) + _audit_tools(inv.tool_calls)
+        run.rejected_tool_calls = (st["tools"].rejected if enabled else _audit_tools(tri.tool_calls)) + _audit_tools(inv.tool_calls)
         if run.rejected_tool_calls:
             log.warning("agent run for incident %s requested unauthorized tool calls: %s", incident_id, [t["name"] for t in run.rejected_tool_calls])
         run.output = {
@@ -188,6 +214,7 @@ def investigate(db: Session, cfg: Settings, llm: LLM, incident_id: uuid.UUID) ->
         run.status, run.error = "failed", _safe_error(e)
         log.warning("agent run for incident %s failed: %s", incident_id, type(e).__name__)
         log.debug("agent failure details", exc_info=True)  # opt-in: the exception text may contain provider secrets
+    run.tool_calls = [r.model_dump() for o in fetched for r in o.records]
     run.duration_ms = int((time.monotonic() - started) * 1000)
     db.add(run)
     db.commit()

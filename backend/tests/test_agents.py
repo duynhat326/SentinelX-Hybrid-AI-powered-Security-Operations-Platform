@@ -240,3 +240,34 @@ def test_a_wrapper_with_other_keys_is_not_unwrapped(client, llm):
     alerts, _ = _evidence_ids(client, iid)
     llm(_wrapped([{"text": "Repeated failures.", "cites": [alerts[0]]}], extra={"note": "x"}))
     assert _run(client, iid)["status"] == "failed"
+
+
+def _tools_on(monkeypatch):
+    from app.core import config
+
+    monkeypatch.setenv("SENTINELX_LLM_TOOLS_ENABLED", "true")
+    config.get_settings.cache_clear()
+
+
+def test_requested_tools_run_once_and_reach_only_the_investigation_step(client, llm, monkeypatch):
+    iid = _incident(client)
+    alerts, _ = _evidence_ids(client, iid)
+    _tools_on(monkeypatch)
+    calls = [{"name": "get_events", "args": {"host": "web01", "window_minutes": 60}},
+             {"name": "get_events", "args": {"host": "other", "window_minutes": 60}},
+             {"name": "run_shell", "args": {"cmd": "id"}}]
+    prompts = llm(lambda u: _out([{"text": "grounded", "cites": [alerts[0]]}], calls if "TASK: triage" in u else None))
+    run = _run(client, iid)
+    assert run["status"] == "ok" and run["prompt_version"] == "v4-tools" and len(prompts) == 2
+    assert [c["name"] for c in run["tool_calls"]] == ["get_events"] and run["tool_calls"][0]["rows"] > 0
+    assert sorted(c["name"] for c in run["rejected_tool_calls"]) == ["get_events", "run_shell"]
+    assert '"tool":"get_events"' not in prompts[0]
+    assert prompts[1].index('"tool":"get_events"') < prompts[1].index("</data>")
+
+
+def test_tools_are_not_run_when_disabled(client, llm):
+    iid = _incident(client)
+    prompts = llm(lambda u: _out([], [{"name": "get_asset", "args": {"host": "web01"}}]))
+    run = _run(client, iid)
+    assert run["tool_calls"] == [] and '"tool":' not in prompts[1]
+    assert [c["name"] for c in run["rejected_tool_calls"]] == ["get_asset", "get_asset"]

@@ -1,9 +1,9 @@
 # AI investigation (advisory)
 
-`POST /api/v1/incidents/{id}/investigate` runs a bounded workflow over one incident and stores the result in `agent_runs`. It is **off by default** (`SENTINELX_LLM_PROVIDER=none` returns 503) and the only provider today is an offline `mock`; no real LLM is wired in. Detection, correlation, risk scoring and every permission work the same with it off, and nothing it produces feeds back into severity, risk or status.
+`POST /api/v1/incidents/{id}/investigate` runs a bounded workflow over one incident and stores the result in `agent_runs`. It is **off by default** (`SENTINELX_LLM_PROVIDER=none` returns 503) The providers are the offline `mock` doubles and a local `ollama` server (lab only). Detection, correlation, risk scoring and every permission work the same with it off, and nothing it produces feeds back into severity, risk or status.
 
 ## Workflow
-A LangGraph (`backend/app/agents/investigate.py`) with two nodes in a line and no loops: `run_triage` then `run_investigation`. Exactly two model calls per run, no tools, no retries, `recursion_limit` 10. The context (the incident detail, timeline halved until it fits `SENTINELX_LLM_MAX_PROMPT_CHARS`) is built once, redacted again for secrets, and has `<` escaped so a log line cannot close the `<data>` fence.
+A LangGraph (`backend/app/agents/investigate.py`) with two nodes in a line and no loops: `run_triage` then `run_investigation`. Exactly two model calls per run, no retries, `recursion_limit` 10. The context (the incident detail, timeline halved until it fits `SENTINELX_LLM_MAX_PROMPT_CHARS`) is built once, redacted again for secrets, and has `<` escaped so a log line cannot close the `<data>` fence.
 
 ## What is enforced in code (each has a test that fails if the guard is removed)
 | Guard | Behavior |
@@ -11,10 +11,16 @@ A LangGraph (`backend/app/agents/investigate.py`) with two nodes in a line and n
 | Citations | A claim survives only if it cites at least one id and every id is an **alert or event id** of this incident. The incident id is not evidence. Others are dropped and counted in `dropped_claims`. |
 | Techniques | `likely_techniques` keep only technique ids the deterministic rules already assigned to the incident, and only with valid citations. |
 | Scope | `scope` (hosts, users, IPs) is derived from the incident's entities. Anything the model says about scope is ignored. |
-| Tool calls | There are no tools. Any `tool_calls` the model emits are never executed; each attempt (name and truncated args, at most 20 plus a marker) is stored in `rejected_tool_calls`, whatever its shape. |
+| Tool calls | Off by default: any `tool_calls` the model emits are never executed; each attempt (name and truncated args, at most 20 plus a marker) is stored in `rejected_tool_calls`, whatever its shape. With `SENTINELX_LLM_TOOLS_ENABLED` see [Read-only tools](#read-only-tools). |
 | Errors | A failed run stores only the exception class name, or schema field paths for invalid output. Provider messages (which can echo credentials) and model text are never stored or returned. |
 | Size | Advisory text (`next_steps`, `uncertainties`, claim text, rationale) is truncated, never a reason to fail the run. List sizes beyond their limit fail the run closed. |
-| Cost | `POST /investigate` has its own rate limit (`SENTINELX_LLM_RATE_LIMIT_PER_MINUTE`, default 10 per IP) and passes `SENTINELX_LLM_TIMEOUT_SECONDS` (default 30) to the provider. |
+| Cost | `POST /investigate` has its own rate limit (`SENTINELX_LLM_RATE_LIMIT_PER_MINUTE`, default 10 per IP) and passes `SENTINELX_LLM_TIMEOUT_SECONDS` (default 30, Compose 900) to the provider. |
+
+## Read-only tools
+`SENTINELX_LLM_TOOLS_ENABLED=true` (default `false`) lets the triage reply request at most 4 calls, executed once between the two model calls: `get_events`, `get_alerts_for_entity`, `lookup_ioc` (local table only, never an external service) and `get_asset`. Arguments are validated strictly and limited to the incident's hosts and entities; results are row-limited, redacted, `<`-escaped, capped at 4000 characters and placed inside the `<data>` fence of the investigation step. Findings may cite ids returned by a tool. Executed calls are stored in `tool_calls`, refused ones in `rejected_tool_calls`; tool requests from the investigation step are only recorded. Such runs carry `prompt_version` `v4-tools`.
+
+## Measuring
+`lab/ai_baseline.py` runs investigations against a running stack and prints run count, successes, median seconds, grounded and dropped claims and tool calls. It needs `SENTINELX_TOKEN` (analyst or admin).
 
 ## Output (`agent_runs.output`)
 `suggested_priority`, `confidence` (model's own estimate; defaults to `low`), `scope`, `triage_claims`, `findings` (each `{text, cites}`), `likely_techniques` (`{id, rationale, cites}`), `uncertainties`, `next_steps`. Provenance columns: `provider`, `model`, `prompt_version` (bump `PROMPT_VERSION` when the prompt changes), `input_sha256` (hash of the exact context sent), `duration_ms`.
@@ -30,11 +36,11 @@ A LangGraph (`backend/app/agents/investigate.py`) with two nodes in a line and n
 The `ollama` provider talks to a local Ollama server and is meant for the lab host only.
 1. Start the server: `docker compose --profile ai up -d ollama`. It has no published port; only the backend reaches it, at `http://ollama:11434`.
 2. Pull the model into the container: `docker compose exec ollama ollama pull qwen2.5:3b-instruct`. Models live in the `ollama` volume.
-3. Enable it: set `SENTINELX_LLM_PROVIDER=ollama` and restart the backend (`docker compose up -d backend`). Related settings: `SENTINELX_LLM_OLLAMA_URL` (default `http://ollama:11434`), `SENTINELX_LLM_MODEL` (default `qwen2.5:3b-instruct`), `SENTINELX_LLM_NUM_CTX` (default 4096), `SENTINELX_LLM_TIMEOUT_SECONDS` (default 30).
+3. Enable it: set `SENTINELX_LLM_PROVIDER=ollama` and restart the backend (`docker compose up -d backend`). Related settings: `SENTINELX_LLM_OLLAMA_URL` (default `http://ollama:11434`), `SENTINELX_LLM_MODEL` (default `qwen2.5:3b-instruct`), `SENTINELX_LLM_NUM_CTX` (default 4096), `SENTINELX_LLM_TIMEOUT_SECONDS` (per model call; Compose default 900, maximum 1800).
 
 CPU only: the lab host (i7-8565U, no GPU, about 5 GB free RAM) fits 3B-class 4-bit models. The container is capped at `mem_limit: 4g`.
 
-Measured on the lab host with Ollama inside Docker Desktop (2026-12-22, `qwen2.5:3b-instruct`, idle server, one request at a time): prompt reading about 10 to 16 tokens/s and generation about 4 tokens/s. A 12000-character prompt (the setting's default) did not finish within five minutes, so Compose passes `SENTINELX_LLM_MAX_PROMPT_CHARS` with a default of 3000 (about 1000 tokens, one to two minutes per call). The timeline in the prompt is halved until it fits, so a smaller limit means the model sees less evidence. An investigation is two sequential calls: set `SENTINELX_LLM_TIMEOUT_SECONDS` to 300 and expect a few minutes; the nginx proxy waits up to 660 s on `/investigate` and `/response-actions/suggest` only.
+Measured on the lab host with Ollama inside Docker Desktop (2026-12-22, `qwen2.5:3b-instruct`, idle server, one request at a time): prompt reading about 10 to 16 tokens/s and generation about 4 tokens/s. A 12000-character prompt (the setting's default) did not finish within five minutes, so Compose passes `SENTINELX_LLM_MAX_PROMPT_CHARS` with a default of 3000 (about 1000 tokens, one to two minutes per call). The timeline in the prompt is halved until it fits, so a smaller limit means the model sees less evidence. An investigation is two sequential calls: Compose allows 900 s for each, so expect several minutes; the nginx proxy waits up to 3660 s on `/investigate` and `/response-actions/suggest` only.
 
 Ollama keeps working on a request after the caller gives up. Run one investigation at a time: abandoned requests queue up and make every later call time out. `docker compose --profile ai restart ollama` clears the queue.
 

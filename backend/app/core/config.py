@@ -33,7 +33,8 @@ class Settings(BaseSettings):
     llm_num_ctx: int = Field(default=4096, ge=2048, le=32768)
     llm_num_predict: int = Field(default=512, ge=64, le=4096)
     llm_max_prompt_chars: int = Field(default=12000, ge=2000)
-    llm_timeout_seconds: float = Field(default=30, gt=0, le=300)  # passed to the provider for each call
+    llm_timeout_seconds: float = Field(default=30, gt=0, le=1800)  # passed to the provider for each call
+    llm_tools_enabled: bool = False
     llm_rate_limit_per_minute: int = Field(default=10, ge=1)  # per client IP; each run is two model calls
     token_ttl_minutes: int = Field(default=480, ge=5, le=10080)  # bearer session lifetime
     login_rate_limit_per_minute: int = Field(default=10, ge=1)  # per client IP
