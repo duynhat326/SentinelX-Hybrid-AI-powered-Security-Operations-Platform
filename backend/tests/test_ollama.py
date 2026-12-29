@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.agents.llm import AdversarialMockLLM, MockLLM, get_llm
-from app.agents.ollama import OllamaError, OllamaLLM
+from app.agents.ollama import OllamaError, OllamaLLM, OllamaTruncated
 from app.core.config import Settings
 
 
@@ -68,6 +68,13 @@ def test_http_error_never_leaks_the_body():
 def test_non_json_stream_is_an_error():
     llm = _llm(lambda req: httpx.Response(200, content=b"not json\n"))
     with pytest.raises(OllamaError):
+        llm.complete("s", "u", 5)
+
+
+def test_a_reply_cut_at_the_token_limit_is_reported_as_truncated():
+    body = json.dumps({"message": {"content": "{"}, "done": True, "done_reason": "length"}).encode() + b"\n"
+    llm = _llm(lambda req: httpx.Response(200, content=body))
+    with pytest.raises(OllamaTruncated):
         llm.complete("s", "u", 5)
 
 

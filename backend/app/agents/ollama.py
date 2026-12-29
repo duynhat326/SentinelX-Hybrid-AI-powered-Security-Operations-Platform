@@ -8,6 +8,10 @@ class OllamaError(RuntimeError):
     pass
 
 
+class OllamaTruncated(OllamaError):
+    pass
+
+
 class OllamaLLM:
     name = "ollama"
 
@@ -28,6 +32,7 @@ class OllamaLLM:
             "options": {"temperature": 0, "num_ctx": self._num_ctx, "num_predict": self._num_predict},
         }
         parts: list[str] = []
+        truncated = False
         try:
             with (
                 httpx.Client(transport=self._transport, follow_redirects=False) as client,
@@ -51,9 +56,12 @@ class OllamaLLM:
                         raise OllamaError("ollama request failed")
                     parts.append(content)
                     if chunk.get("done") is True:
+                        truncated = chunk.get("done_reason") == "length"
                         break
         except Exception:
             raise OllamaError("ollama request failed") from None
+        if truncated:
+            raise OllamaTruncated("ollama reply hit the output token limit")
         text = "".join(parts)
         if not text.strip() or time.monotonic() > deadline:
             raise OllamaError("ollama request failed")
