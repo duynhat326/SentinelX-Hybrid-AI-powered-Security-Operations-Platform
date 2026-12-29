@@ -262,6 +262,15 @@ def normalize_linux_auditd(payload: str) -> tuple[NormalizedEvent, dict]:
     return ev, record
 
 
+def _web_ts(ts: str) -> datetime:
+    if "/" in ts:
+        return datetime.strptime(ts, "%d/%b/%Y:%H:%M:%S %z").astimezone(UTC)
+    d = datetime.fromisoformat(ts)
+    if d.tzinfo is None:
+        raise ValueError("web timestamp has no timezone")
+    return d.astimezone(UTC)
+
+
 def normalize_web_access(line: str) -> tuple[NormalizedEvent, dict]:
     line = _CONTROL.sub(" ", line.strip())
     m = _WEB.match(line)
@@ -275,7 +284,7 @@ def normalize_web_access(line: str) -> tuple[NormalizedEvent, dict]:
     method, target = words[0].upper(), redact_bounded(" ".join(words[1:]))
     try:
         ev = NormalizedEvent(
-            timestamp=datetime.strptime(m["ts"], "%d/%b/%Y:%H:%M:%S %z").astimezone(UTC), source="web_access",
+            timestamp=_web_ts(m["ts"]), source="web_access",
             host=m["host"], category="web", action=method, user=_opt(m["user"]), src_ip=m["ip"],
             command_line=f"{method} {target}",
         )

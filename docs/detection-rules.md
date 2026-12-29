@@ -214,3 +214,5 @@ Case format: `events` are compact descriptions (`k` = `p` process create, `n` ne
 2. Add at least 5 malicious and 5 benign cases in `backend/tests/corpus/` (include known gaps honestly).
 3. Add a section here; `test_rule_metadata_and_docs` fails if the id or title is missing.
 4. No migration is needed; `detection_rules` syncs from code at startup.
+
+Web access timestamps may be the default `10/Dec/2026:07:00:08 +0700` or ISO 8601 with an offset (`$time_iso8601`).
