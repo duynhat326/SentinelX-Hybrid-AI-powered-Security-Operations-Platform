@@ -88,7 +88,7 @@ Cách dùng: làm xong một chức năng → chạy lệnh xác nhận → tick
 - [x] Không đưa secret vào prompt - *Xác nhận:* test redaction trước khi gửi LLM
 - [x] Lỗi không rò rỉ: `error` chỉ chứa tên lớp exception hoặc đường dẫn schema, không có thông điệp của provider (có thể chứa khóa API) hay nội dung model. *Xác nhận:* `test_failures_are_recorded_without_leaking_provider_or_model_text`
 - [x] Chi phí/độ bền: rate limit riêng cho `POST /investigate` (mặc định 10/phút/IP), `timeout` truyền cho provider (mặc định 30 s), văn bản tư vấn bị cắt chứ không làm fail run
-- [ ] Adapter LLM thật (Ollama hoặc API) — cần khi muốn dùng thật; phải tự áp `timeout`, và cân nhắc cảnh báo riêng tư khi gửi dữ liệu ra ngoài
+- [x] Adapter Ollama cho lab (tự áp `timeout`, không mở cổng, prompt đã che secret). Chưa có adapter API bên ngoài; nếu thêm phải có cảnh báo riêng tư khi gửi dữ liệu ra ngoài
 - [ ] Đánh giá chất lượng AI (evidence accuracy, hallucination) với dữ liệu lab — thuộc M8; hiện chỉ kiểm tra được *id có tồn tại*, chưa kiểm tra *câu có đúng*
 
 ## M6 - Threat intel, phản ứng, phân quyền (làm theo 3 lát cắt, mỗi lát một PR)
