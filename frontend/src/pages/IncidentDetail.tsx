@@ -55,7 +55,10 @@ function Runs({ id }: { id: string }) {
           <summary>{fmt(r.created_at)} · {r.provider}/{r.model} · <Status s={r.status} />{r.output?.confidence && ` · confidence ${r.output.confidence}`}</summary>
           {r.error && <p className="error">{r.error}</p>}
           {[...(r.output?.findings ?? []), ...(r.output?.triage_claims ?? [])].map((c, i) => (
-            <p key={i}>{c.text} <span className="muted">[{c.cites.map(shortId).join(", ")}]</span></p>
+            <p key={i}>
+              {c.text} <span className="muted">[{c.cites.map(shortId).join(", ")}]</span>
+              {!!c.unsupported?.length && <><br /><strong>Not found in cited evidence: {c.unsupported.join(", ")}</strong></>}
+            </p>
           ))}
           {r.output?.uncertainties?.map((u, i) => <p key={i} className="muted">Uncertain: {u}</p>)}
           {r.output?.next_steps?.map((n, i) => <p key={i}>Suggested: {n}</p>)}

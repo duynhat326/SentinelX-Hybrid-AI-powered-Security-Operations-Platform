@@ -31,7 +31,7 @@ export interface IncidentDetail extends IncidentSummary {
   risk_breakdown: { score: number; components: Record<string, RiskComponent>; missing: string[]; effective_weights: Record<string, number> };
   entities: Record<string, string[]>; alerts: IncidentAlert[]; timeline: TimelineEntry[]; timeline_total: number; intel: Ioc[];
 }
-export interface Claim { text: string; cites: string[] }
+export interface Claim { text: string; cites: string[]; unsupported?: string[] }
 export interface AgentRun {
   id: string; incident_id: string; status: string; provider: string; model: string; prompt_version: string; input_sha256: string | null; duration_ms: number | null;
   dropped_claims: number; rejected_tool_calls: { name: string; args: string }[];

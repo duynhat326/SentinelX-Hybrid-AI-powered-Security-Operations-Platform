@@ -18,6 +18,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, BeforeValidator, Field, ValidationError
 from sqlalchemy.orm import Session
 
+from app.agents.grounding import checker
 from app.agents.llm import LLM
 from app.agents.tools import ToolOutcome, run_tools
 from app.api.incidents import IncidentDetail, get_incident
@@ -213,11 +214,13 @@ def finish_run(db: Session, cfg: Settings, llm: LLM, run: AgentRun) -> AgentRun:
         run.rejected_tool_calls = (st["tools"].rejected if enabled else _audit_tools(tri.tool_calls)) + _audit_tools(inv.tool_calls)
         if run.rejected_tool_calls:
             log.warning("agent run for incident %s requested unauthorized tool calls: %s", incident_id, [t["name"] for t in run.rejected_tool_calls])
+        check = checker(detail, st["tools"].text)
         run.output = {
             "suggested_priority": tri.priority, "confidence": inv.confidence,
             "scope": {"hosts": detail.hosts, "users": detail.entities.get("user", []), "ips": detail.entities.get("ip", []),
                       "source": "derived from the incident's entities, not model output"},
-            "triage_claims": [c.model_dump() for c in triage_claims], "findings": [c.model_dump() for c in findings],
+            "triage_claims": [c.model_dump() | {"unsupported": check(c.text, c.cites)} for c in triage_claims],
+            "findings": [c.model_dump() | {"unsupported": check(c.text, c.cites)} for c in findings],
             "likely_techniques": [t.model_dump() for t in techniques],
             "uncertainties": inv.uncertainties, "next_steps": inv.next_steps,
         }

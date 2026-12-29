@@ -128,6 +128,19 @@ describe("incident page: what each role is offered", () => {
     expect(calls.find((c) => c.method === "POST")?.path).toBe(`/api/v1/incidents/${ID}/investigate?wait=false`);
   }, 10000);
 
+  it("says in text which named things a claim's cited evidence does not contain, without rendering them as markup", async () => {
+    const run = agentRun([
+      { text: "Failures from the source.", cites: ["e1"], unsupported: [] },
+      { text: "It reached a second host.", cites: ["e1"], unsupported: ["198.51.100.9", "<img src=x>"] },
+    ]);
+    session("viewer", { ...incidentRoutes(), [`GET /api/v1/incidents/${ID}/agent-runs`]: [run] });
+    open(`#/incidents/${ID}`);
+    const { container } = render(<App />);
+    expect(await screen.findByText("Not found in cited evidence: 198.51.100.9, <img src=x>")).toBeInTheDocument();
+    expect(screen.getAllByText(/Not found in cited evidence/)).toHaveLength(1);
+    expect(container.querySelector("img[src='x']")).toBeNull();
+  });
+
   it("lets an analyst propose, investigate and look up, but not approve", async () => {
     session("analyst", incidentRoutes());
     open(`#/incidents/${ID}`);
